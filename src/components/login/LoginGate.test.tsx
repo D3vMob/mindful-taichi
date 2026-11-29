@@ -19,7 +19,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
 }));
 vi.mock("~/context/authContext", () => ({ useAuth: () => useAuth() }));
-type FakeUser = { uid: string; getIdToken: (force: boolean) => Promise<string> };
+type FakeUser = {
+  uid: string;
+  getIdToken: (force: boolean) => Promise<string>;
+};
 const makeCurrentUser = (): FakeUser => ({
   uid: "u1",
   getIdToken: (force: boolean) => getIdToken(force),
@@ -71,7 +74,10 @@ beforeEach(() => {
   sessionStorage.clear();
   document.cookie = `${ID_TOKEN_COOKIE}=; Path=/; Max-Age=0`;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("LoginGate", () => {
   it("sends a signed-in user back to next with a fresh cookie and never shows the form", async () => {
@@ -199,7 +205,6 @@ describe("LoginGate", () => {
       render(<LoginGate next="/nav/admin" />);
 
       await waitFor(() => expect(replace).toHaveBeenCalledWith("/nav/admin"));
-      now.mockRestore();
     });
   });
 });
