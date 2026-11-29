@@ -19,8 +19,18 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
 }));
 vi.mock("~/context/authContext", () => ({ useAuth: () => useAuth() }));
+type FakeUser = { uid: string; getIdToken: (force: boolean) => Promise<string> };
+const makeCurrentUser = (): FakeUser => ({
+  uid: "u1",
+  getIdToken: (force: boolean) => getIdToken(force),
+});
+let currentUser: FakeUser | null = makeCurrentUser();
 vi.mock("~/lib/firebase/firebase", () => ({
-  auth: { currentUser: { getIdToken: (force: boolean) => getIdToken(force) } },
+  auth: {
+    get currentUser() {
+      return currentUser;
+    },
+  },
 }));
 vi.mock("~/services/authService", () => ({
   authService: { signIn: (data: unknown) => signIn(data) },
@@ -57,6 +67,8 @@ beforeEach(() => {
   signIn.mockReset();
   getIdToken.mockReset();
   useAuth.mockReset();
+  currentUser = makeCurrentUser();
+  sessionStorage.clear();
   document.cookie = `${ID_TOKEN_COOKIE}=; Path=/; Max-Age=0`;
 });
 afterEach(cleanup);
@@ -110,5 +122,84 @@ describe("LoginGate", () => {
     fireEvent.click(screen.getByRole("button", { name: "サインイン" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/nav/admin"));
+  });
+
+  it("does not return or write a cookie when a user signs up from the gate", async () => {
+    getIdToken.mockResolvedValue("fresh-token");
+    useAuth.mockReturnValue(signedOut);
+    const { rerender } = render(<LoginGate next="/nav/admin" />);
+
+    useAuth.mockReturnValue(signedIn);
+    rerender(<LoginGate next="/nav/admin" />);
+    useAuth.mockReturnValue(signedOut);
+    rerender(<LoginGate next="/nav/admin" />);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(replace).not.toHaveBeenCalled();
+    expect(cookie()).toBeUndefined();
+    expect(signInForm()).not.toBeNull();
+  });
+
+  it("shows the form without a cookie or redirect when the user signs out during the refresh", async () => {
+    let resolveToken: (token: string) => void = () => undefined;
+    getIdToken.mockReturnValue(
+      new Promise<string>((resolve) => {
+        resolveToken = resolve;
+      }),
+    );
+    useAuth.mockReturnValue(signedIn);
+    render(<LoginGate next="/nav/admin" />);
+
+    currentUser = null;
+    resolveToken("fresh-token");
+
+    await waitFor(() => expect(signInForm()).not.toBeNull());
+    expect(replace).not.toHaveBeenCalled();
+    expect(cookie()).toBeUndefined();
+  });
+
+  describe("when the gate returns to the same next again", () => {
+    const returnOnce = async (next: string) => {
+      getIdToken.mockResolvedValue("fresh-token");
+      useAuth.mockReturnValue(signedIn);
+      render(<LoginGate next={next} />);
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(next));
+      cleanup();
+      replace.mockReset();
+      getIdToken.mockReset();
+    };
+
+    it("shows the sign-in form with an error instead of returning again to the same next", async () => {
+      await returnOnce("/nav/admin");
+      getIdToken.mockResolvedValue("fresh-token");
+      render(<LoginGate next="/nav/admin" />);
+
+      await waitFor(() => expect(signInForm()).not.toBeNull());
+      expect(screen.getByRole("alert").textContent).toBe(
+        "セッションを確認できませんでした。もう一度サインインしてください。",
+      );
+      expect(replace).not.toHaveBeenCalled();
+      expect(getIdToken).not.toHaveBeenCalled();
+    });
+
+    it("still returns to a different next", async () => {
+      await returnOnce("/nav/admin");
+      getIdToken.mockResolvedValue("fresh-token");
+      render(<LoginGate next="/nav/admin/x" />);
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/nav/admin/x"));
+    });
+
+    it("returns again once the window has passed", async () => {
+      const now = vi.spyOn(Date, "now");
+      now.mockReturnValue(1_000_000);
+      await returnOnce("/nav/admin");
+      now.mockReturnValue(1_000_000 + 31_000);
+      getIdToken.mockResolvedValue("fresh-token");
+      render(<LoginGate next="/nav/admin" />);
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/nav/admin"));
+      now.mockRestore();
+    });
   });
 });
