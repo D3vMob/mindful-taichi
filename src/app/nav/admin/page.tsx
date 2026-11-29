@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import Link from "next/link";
 import AdminCard from "~/components/admin/adminCard";
 import ChannelCard from "~/components/admin/channelCard";
@@ -11,6 +12,7 @@ import { getAllUsers } from "~/server/usersQueries";
 import { getFirebaseUserPhoto } from "~/lib/firebase/firebaseAdmin";
 
 export default async function AdminPage() {
+  await requireAdmin();
   const userList = await getAllUsers();
   const channelList = await getAllPlaylists();
 

@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import Link from "next/link";
 import { Button } from "~/components/ui/button";
 import { deleteUser, getUserById } from "~/server/usersQueries";
@@ -21,10 +22,12 @@ export default async function AdminPage({
 }: {
   params: Promise<{ adminSlug: string }>;
 }) {
+  await requireAdmin();
   const { adminSlug } = await params;
   const userDetails = await getUserById(adminSlug);
   const handleDelete = async () => {
     "use server";
+    await requireAdmin();
     if (Number(adminSlug) !== 0) {
       await deleteUser(adminSlug)
         .then(() => deleteFirebaseUser(adminSlug))

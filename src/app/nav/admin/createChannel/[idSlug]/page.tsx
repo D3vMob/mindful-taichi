@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import { CreateChannel } from "~/components/admin/createChannelPage";
 
 export default async function AdminPage({
@@ -5,6 +6,7 @@ export default async function AdminPage({
 }: {
   params: Promise<{ idSlug: string }>;
 }) {
+  await requireAdmin();
   const { idSlug } = await params;
   return (
     <div>

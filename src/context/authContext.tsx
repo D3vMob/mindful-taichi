@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "~/lib/firebase/firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { onIdTokenChanged } from "firebase/auth";
+import { syncIdTokenCookie } from "~/lib/idTokenCookie";
 import { type AuthStatus, type AuthUser } from "~/types/auth";
 import { resolveRole } from "~/lib/roles";
 
@@ -20,7 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(
+    const unsubscribe = onIdTokenChanged(
       auth,
       (firebaseUser) =>
         void (async () => {
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (firebaseUser) {
               // Get the ID token with claims
               const tokenResult = await firebaseUser.getIdTokenResult();
+              syncIdTokenCookie(tokenResult.token);
 
               const authUser: AuthUser = {
                 uid: firebaseUser.uid,
@@ -44,6 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 error: null,
               });
             } else {
+              syncIdTokenCookie(null);
               setAuthStatus({
                 user: null,
                 loading: false,

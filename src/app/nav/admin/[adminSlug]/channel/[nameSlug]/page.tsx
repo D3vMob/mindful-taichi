@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { toast } from "sonner";
@@ -20,11 +21,13 @@ export default async function AdminPage({
 }: {
   params: Promise<{ adminSlug: string }>;
 }) {
+  await requireAdmin();
   const { adminSlug } = await params;
   const channelDetails = await getChannelById(Number(adminSlug));
 
   const handleDelete = async () => {
     "use server";
+    await requireAdmin();
     if (Number(adminSlug) !== 0) {
       await deleteChannel(Number(adminSlug))
         .then(() => redirect("/nav/admin/"))
