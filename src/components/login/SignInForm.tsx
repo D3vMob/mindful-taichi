@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "~/services/authService";
 import { toast } from "sonner";
@@ -8,7 +7,7 @@ import { Input } from "~/components/ui/input";
 import { AuthMode } from "~/types/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SignInInput, signInSchema } from "~/lib/firebase/authValidations";
+import { type SignInInput, signInSchema } from "~/lib/firebase/authValidations";
 import { Form } from "../ui/form";
 
 interface SignInFormProps {

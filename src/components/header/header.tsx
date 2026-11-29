@@ -36,6 +36,7 @@ export const Header = ({ channelList }: { channelList: Channels[] }) => {
   };
 
   const handleDisplayName = useCallback((): string => {
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty display name must fall back to the email
     return user?.displayName
       ? user?.displayName
       : (user?.email?.split("@")[0] ?? "null");
@@ -90,7 +91,6 @@ export const Header = ({ channelList }: { channelList: Channels[] }) => {
                     <div className="relative aspect-square h-9">
                       {user?.photoURL ? (
                         <Image
-                          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                           src={user?.photoURL}
                           alt="personal image"
                           fill
@@ -100,7 +100,6 @@ export const Header = ({ channelList }: { channelList: Channels[] }) => {
                         />
                       ) : (
                         <Image
-                          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
                           src={avatar}
                           alt="personal image"
                           fill

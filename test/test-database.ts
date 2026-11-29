@@ -19,6 +19,7 @@ export function resolveTestStack(env: StackEnv = process.env) {
   const postgresPort = readPort(env, "TEST_POSTGRES_PORT", 54329);
   const proxyPort = readPort(env, "TEST_NEON_PROXY_PORT", 4445);
   return {
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty stack name must fall back to the default
     projectName: env.TEST_STACK_NAME || "mindful-taichi-test",
     postgresPort,
     proxyPort,

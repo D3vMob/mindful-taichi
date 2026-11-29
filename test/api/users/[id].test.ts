@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import admin, {
   seedFirebaseUser,
   seedIdToken,
-} from "../../../../test/firebase-admin-mock";
+} from "../../firebase-admin-mock";
 import { createUser, getUserById } from "~/server/usersQueries";
 
-import handler from "./[id]";
+import handler from "~/pages/api/users/[id]";
 
-vi.mock("firebase-admin", () => import("../../../../test/firebase-admin-mock"));
+vi.mock("firebase-admin", () => import("../../firebase-admin-mock"));
 
 type Reply = {
   status: number;

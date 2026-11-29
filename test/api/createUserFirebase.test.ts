@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import admin, {
   seedFirebaseUser,
   seedIdToken,
-} from "../../../test/firebase-admin-mock";
-import { postAs } from "../../../test/api-request";
+} from "../firebase-admin-mock";
+import { postAs } from "../api-request";
 import { getUserById } from "~/server/usersQueries";
-import handler from "./createUserFirebase";
+import handler from "~/pages/api/createUserFirebase";
 
-vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
+vi.mock("firebase-admin", () => import("../firebase-admin-mock"));
 
 const post = postAs(handler);
 

@@ -5,7 +5,9 @@ import { auth } from "~/lib/firebase/firebase";
 export class RoleService {
   private static instance: RoleService;
 
-  private constructor() {}
+  private constructor() {
+    // Singleton: use getInstance().
+  }
 
   public static getInstance(): RoleService {
     if (!RoleService.instance) {

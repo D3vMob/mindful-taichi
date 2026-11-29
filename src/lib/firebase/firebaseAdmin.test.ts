@@ -17,7 +17,7 @@ describe("firebase admin", () => {
     expect(created?.reset).toContain("reset");
     expect(created?.verify).toContain("verify");
 
-    const uid = created!.user.uid;
+    const uid = created.user.uid;
     expect(await getFirebaseUserPhoto(uid)).toBeNull();
 
     await deleteFirebaseUser(uid);

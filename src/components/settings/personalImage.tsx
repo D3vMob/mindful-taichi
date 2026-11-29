@@ -28,8 +28,7 @@ export const PersonalImage = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const bufferedImage = Buffer.from(await file.arrayBuffer());
-    const fileImage = Buffer.from(bufferedImage);
+    const fileImage = Buffer.from(await file.arrayBuffer());
     const uuid = await generateUUID();
     if (file && file.size <= MAX_FILE_SIZE) {
       await uploadS3(fileImage, uuid, file.type)
@@ -76,7 +75,6 @@ export const PersonalImage = () => {
         <div className="aspect-square h-48"></div>
         {user?.photoURL ? (
           <Image
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
             src={user?.photoURL}
             alt="personal image"
             fill
@@ -86,7 +84,6 @@ export const PersonalImage = () => {
           />
         ) : (
           <Image
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
             src={avatar}
             alt="personal image"
             fill

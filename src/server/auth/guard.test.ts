@@ -36,7 +36,7 @@ describe("withAuth", () => {
     const result = await call(withAuth(handler, { role: "any" }));
 
     expect(result.status).toBe(401);
-    expect(result.body).toEqual({ error: expect.any(String) });
+    expect(result.body).toEqual({ error: expect.any(String) as string });
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -49,7 +49,7 @@ describe("withAuth", () => {
     );
 
     expect(result.status).toBe(401);
-    expect(result.body).toEqual({ error: expect.any(String) });
+    expect(result.body).toEqual({ error: expect.any(String) as string });
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -63,7 +63,7 @@ describe("withAuth", () => {
     );
 
     expect(result.status).toBe(403);
-    expect(result.body).toEqual({ error: expect.any(String) });
+    expect(result.body).toEqual({ error: expect.any(String) as string });
     expect(handler).not.toHaveBeenCalled();
   });
 

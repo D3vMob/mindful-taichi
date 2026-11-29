@@ -39,7 +39,7 @@ export const YoutubePlaylist = ({ playlistIdInput }: YoutubePlaylistProps) => {
       if (!user?.uid) return;
       try {
         const response = await authFetch(`/api/users/${user.uid}`);
-        const data = await response.json();
+        const data = (await response.json()) as { user: { fav?: string[] | null } };
         setFavorites(data.user.fav ?? []);
       } catch (error) {
         console.error("Failed to fetch favorites:", error);
@@ -68,8 +68,6 @@ export const YoutubePlaylist = ({ playlistIdInput }: YoutubePlaylistProps) => {
 
     if (playlistIdInput) {
       void fetchVideos();
-    } else {
-      setLoading(false);
     }
   }, [playlistIdInput]);
 
@@ -85,7 +83,6 @@ export const YoutubePlaylist = ({ playlistIdInput }: YoutubePlaylistProps) => {
   const playerRef = useRef<any>(null); // YouTube player reference
 
   const onPlayerReady: YouTubeProps["onReady"] = (event) => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     playerRef.current = event.target;
   };
 
@@ -102,7 +99,7 @@ export const YoutubePlaylist = ({ playlistIdInput }: YoutubePlaylistProps) => {
 
   return (
     <div className="flex flex-wrap content-center items-center justify-center gap-4 pt-2">
-      {loading ? (
+      {loading && playlistIdInput ? (
         <Loader2Icon className="size-16 h-screen animate-spin items-center justify-center" />
       ) : error ? (
         <div>{error}</div>

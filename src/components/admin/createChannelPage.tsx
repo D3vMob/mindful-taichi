@@ -72,7 +72,7 @@ export const CreateChannel = ({ params }: { params: { idSlug: string } }) => {
           active: channelData.channel.active,
           playlistId: channelData.channel.playlistId,
         });
-      } catch (error) {
+      } catch {
         toast("チャンネルデータの取得中にエラーが発生しました");
       } finally {
         setIsLoading(false);

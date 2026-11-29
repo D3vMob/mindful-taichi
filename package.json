@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "next build",
+    "build": "eslint . && next build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "dev": "next dev --turbo",
-    "lint": "next lint",
+    "lint": "eslint .",
     "report:role-drift": "node scripts/role-drift-report.ts",
     "smoke:admin-users": "node scripts/smoke-admin-users.ts",
     "start": "next start",
@@ -70,15 +70,12 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
-    "@types/eslint": "^8.56.12",
     "@types/node": "^20.16.4",
     "@types/nodemailer": "^6.4.16",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/eslint-plugin": "^7.18.0",
-    "@typescript-eslint/parser": "^7.18.0",
     "drizzle-kit": "^0.21.4",
-    "eslint": "^8.57.0",
+    "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "eslint-plugin-drizzle": "^0.2.3",
     "postcss": "^8.4.45",
@@ -86,7 +83,8 @@
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.6",
     "tailwindcss": "^3.4.10",
-    "typescript": "^5.5.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^2.1.9"
   },
   "ct3aMetadata": {

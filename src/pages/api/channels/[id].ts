@@ -1,5 +1,5 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
-import { deleteChannel, getChannelById, updateChannel } from "../channelsApi";
+import { deleteChannel, getChannelById, updateChannel } from "~/server/api/channelsApi";
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === "GET") {
