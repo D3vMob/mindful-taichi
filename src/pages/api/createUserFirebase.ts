@@ -2,7 +2,7 @@ import { type NextApiRequest, type NextApiResponse } from "next";
 import { z } from "zod";
 import {
   createUserFirebase,
-  deleteFirebaseUser,
+  discardAuthAccount,
   setCustomUserClaims,
 } from "~/lib/firebase/firebaseAdmin";
 import { withAuth } from "~/server/auth/guard";
@@ -65,7 +65,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     // No transaction spans Firebase and Postgres: remove the Auth account so
     // it never exists without its User record.
     console.error("Error creating User record, removing Auth account: ", error);
-    await deleteFirebaseUser(uid);
+    await discardAuthAccount(uid, error);
     return res.status(500).json(failure(error));
   }
 

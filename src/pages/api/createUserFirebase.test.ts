@@ -92,6 +92,98 @@ describe("POST /api/createUserFirebase", () => {
     });
   });
 
+  it("deletes the Auth account and reports the cause when the password-reset link cannot be generated", async () => {
+    seedIdToken("a5-token", { uid: "a5", role: "admin" });
+    admin
+      .auth()
+      .generatePasswordResetLink.mockRejectedValueOnce(
+        new Error("reset link quota exceeded"),
+      );
+
+    const result = await post("a5-token", {
+      email: "linkfail@example.com",
+      role: "user",
+    });
+
+    const listed = await admin.auth().listUsers();
+    expect({
+      status: result.status,
+      error: (result.body as { error: string }).error,
+      accounts: listed.users,
+    }).toEqual({
+      status: 500,
+      error: expect.stringMatching(
+        /^Failed to create user: reset link quota exceeded/,
+      ) as string,
+      accounts: [],
+    });
+  });
+
+  it("still reports the cause and logs the orphaned Auth account when it cannot be deleted after the User record fails", async () => {
+    seedIdToken("a6-token", { uid: "a6", role: "admin" });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    admin
+      .auth()
+      .deleteUser.mockRejectedValueOnce(new Error("delete backend down"));
+
+    const result = await post("a6-token", {
+      email: `${"a".repeat(250)}@example.com`,
+      role: "user",
+    });
+
+    const orphan = (await admin.auth().listUsers()).users[0];
+    const logged = errorSpy.mock.calls.flat().map(String).join("\n");
+    errorSpy.mockRestore();
+    expect({
+      status: result.status,
+      error: (result.body as { error: string }).error,
+      logged,
+    }).toEqual({
+      status: 500,
+      error: expect.stringMatching(
+        /^Failed to create user: .*value too long/i,
+      ) as string,
+      logged: expect.stringMatching(
+        new RegExp(`Orphaned Auth account.*${orphan?.uid}`),
+      ) as string,
+    });
+  });
+
+  it("still reports the link failure and logs the orphaned Auth account when it cannot be deleted", async () => {
+    seedIdToken("a7-token", { uid: "a7", role: "admin" });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    admin
+      .auth()
+      .generatePasswordResetLink.mockRejectedValueOnce(
+        new Error("reset link quota exceeded"),
+      );
+    admin
+      .auth()
+      .deleteUser.mockRejectedValueOnce(new Error("delete backend down"));
+
+    const result = await post("a7-token", {
+      email: "orphan@example.com",
+      role: "user",
+    });
+
+    const orphan = (await admin.auth().listUsers()).users[0];
+    const logged = errorSpy.mock.calls.flat().map(String).join("\n");
+    errorSpy.mockRestore();
+    expect({
+      status: result.status,
+      error: (result.body as { error: string }).error,
+      logged,
+    }).toEqual({
+      status: 500,
+      error: expect.stringMatching(
+        /^Failed to create user: reset link quota exceeded/,
+      ) as string,
+      logged: expect.stringMatching(
+        new RegExp(`Orphaned Auth account.*${orphan?.uid}`),
+      ) as string,
+    });
+  });
+
   it("answers 409 with Firebase's message when the email already has an Auth account, leaving it untouched", async () => {
     seedIdToken("a3-token", { uid: "a3", role: "admin" });
     seedFirebaseUser({ uid: "existing", email: "taken@example.com" });

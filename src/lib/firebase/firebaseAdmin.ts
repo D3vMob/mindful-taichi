@@ -41,22 +41,37 @@ export async function createUserFirebase(email: string) {
     disabled: false,
     emailVerified: false,
   });
-  const resetPasswordLink = await adminApp
-    .auth()
-    .generatePasswordResetLink(email);
-  const verifyEmailLink = await adminApp
-    .auth()
-    .generateEmailVerificationLink(email);
+  let resetPasswordLink: string;
+  let verifyEmailLink: string;
+  try {
+    resetPasswordLink = await adminApp.auth().generatePasswordResetLink(email);
+    verifyEmailLink = await adminApp
+      .auth()
+      .generateEmailVerificationLink(email);
+  } catch (error) {
+    await discardAuthAccount(user.uid, error);
+    throw error;
+  }
 
   return { reset: resetPasswordLink, verify: verifyEmailLink, user: user };
 }
 
-export async function deleteFirebaseUser(uid: string) {
+// Removes an Auth account whose create failed part-way. If that removal fails
+// too, the account is logged as orphaned so it can be removed by hand.
+export async function discardAuthAccount(uid: string, cause: unknown) {
+  if (!(await deleteFirebaseUser(uid))) {
+    console.error(`Orphaned Auth account ${uid}: needs manual removal.`, cause);
+  }
+}
+
+export async function deleteFirebaseUser(uid: string): Promise<boolean> {
   const adminApp = admin.app();
   try {
     await adminApp.auth().deleteUser(uid);
+    return true;
   } catch (error) {
     console.error("Error deleting user:", error);
+    return false;
   }
 }
 
