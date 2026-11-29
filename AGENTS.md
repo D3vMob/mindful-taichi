@@ -12,6 +12,9 @@ plus Neon HTTP proxy test stack with docker compose.
   `next start` against its own disposable stack (`mindful-taichi-smoke`,
   ports 54339/4455) and checks a newly inserted User is listed on
   `/nav/admin`. Needs Docker, takes about a minute.
+- role drift report: `pnpm report:role-drift` — read-only; lists Role mirror/claim
+  mismatches and Auth account/User record orphans. Needs production
+  `POSTGRES_URL` plus the Firebase admin env vars.
 
 To give a checkout its own test stack, set `TEST_STACK_NAME`,
 `TEST_POSTGRES_PORT` and `TEST_NEON_PROXY_PORT` (defaults `mindful-taichi-test`,
