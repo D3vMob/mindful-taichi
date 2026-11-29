@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { db } from "~/server/db";
+import { errorReason } from "~/server/db/error-reason";
 import { channels, type InsertChannel } from "~/server/db/schema";
 import {
   deleteChannel as deleteChannelQuery,
@@ -34,7 +35,7 @@ export const createChannel = async (
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to create channel: ${(error as Error).message}` });
+      .json({ error: `Failed to create channel: ${errorReason(error)}` });
   }
 };
 

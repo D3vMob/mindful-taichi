@@ -6,6 +6,7 @@ import {
   setCustomUserClaims,
 } from "~/lib/firebase/firebaseAdmin";
 import { withAuth } from "~/server/auth/guard";
+import { errorReason } from "~/server/db/error-reason";
 import { createUser } from "~/server/usersQueries";
 
 const bodySchema = z.object({
@@ -17,8 +18,7 @@ const bodySchema = z.object({
 });
 
 function failure(error: unknown) {
-  const reason = error instanceof Error ? error.message : String(error);
-  return { error: `Failed to create user: ${reason}` };
+  return { error: `Failed to create user: ${errorReason(error)}` };
 }
 
 function isEmailTaken(error: unknown): error is Error {

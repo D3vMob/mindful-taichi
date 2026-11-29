@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { db } from "~/server/db";
+import { errorReason } from "~/server/db/error-reason";
 import { type Posts, type InsertPost } from "~/server/db/schema";
 import { posts } from "~/server/db/schema";
 
@@ -10,7 +11,10 @@ type Data = {
   error?: string;
 };
 
-export const getPostByIdAPI = async (req: NextApiRequest, res: NextApiResponse) => {
+export const getPostByIdAPI = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+) => {
   const { id } = req.query;
 
   if (!id || typeof id !== "string") {
@@ -27,7 +31,7 @@ export const getPostByIdAPI = async (req: NextApiRequest, res: NextApiResponse) 
     const result = await db.query.posts.findFirst({
       where: eq(posts.id, postId),
     });
-    
+
     if (!result) {
       return res.status(404).json({ error: "Post not found" });
     }
@@ -36,7 +40,7 @@ export const getPostByIdAPI = async (req: NextApiRequest, res: NextApiResponse) 
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to fetch post: ${(error as Error).message}` });
+      .json({ error: `Failed to fetch post: ${errorReason(error)}` });
   }
 };
 
@@ -63,7 +67,7 @@ export async function createPostAPI(
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to create post: ${(error as Error).message}` });
+      .json({ error: `Failed to create post: ${errorReason(error)}` });
   }
 }
 
@@ -88,7 +92,7 @@ export async function updatePost(req: NextApiRequest, res: NextApiResponse) {
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to update post: ${(error as Error).message}` });
+      .json({ error: `Failed to update post: ${errorReason(error)}` });
   }
 }
 
@@ -114,6 +118,6 @@ export async function deletePost(req: NextApiRequest, res: NextApiResponse) {
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to delete post: ${(error as Error).message}` });
+      .json({ error: `Failed to delete post: ${errorReason(error)}` });
   }
 }
