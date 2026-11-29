@@ -1,13 +1,16 @@
 /**
- * In-memory fake of firebase-admin for server code under test.
+ * In-memory fake of the firebase-admin modular API for server code under test.
  *
- * Opt in from a test file with one line (path relative to the test file):
+ * Opt in from a test file with two lines (path relative to the test file):
  *
- *   vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
+ *   vi.mock("firebase-admin/app", () => import("../../../test/firebase-admin-mock"));
+ *   vi.mock("firebase-admin/auth", () => import("../../../test/firebase-admin-mock"));
  *
  * Then import the helpers from the same module to arrange state:
  *
  *   import { seedFirebaseUser, seedIdToken } from "../../../test/firebase-admin-mock";
+ *
+ * Assert on Auth accounts with getAuth() from "firebase-admin/auth".
  *
  * State is cleared before every test by test/setup.ts (resetFirebaseAdminMock).
  * Every auth method is a vi.fn with working default behaviour; override one with
@@ -132,18 +135,16 @@ function resetFake(name: keyof Defaults) {
   fake.mockImplementation(defaults[name]);
 }
 
-const app = { auth: () => auth };
+const app = { name: "[DEFAULT]" };
+const apps: unknown[] = [];
 
-const admin = {
-  apps: [] as unknown[],
-  initializeApp: vi.fn(() => {
-    admin.apps.push(app);
-    return app;
-  }),
-  credential: { cert: vi.fn((account: unknown) => account) },
-  app: vi.fn(() => app),
-  auth: vi.fn(() => auth),
-};
+export const initializeApp = vi.fn(() => {
+  apps.push(app);
+  return app;
+});
+export const getApps = () => apps;
+export const cert = vi.fn((account: unknown) => account);
+export const getAuth = () => auth;
 
 /** Clears seeded users and tokens; restores default behaviour of every fake. */
 export function resetFirebaseAdminMock() {
@@ -153,8 +154,7 @@ export function resetFirebaseAdminMock() {
   for (const name of Object.keys(defaults) as (keyof Defaults)[]) {
     resetFake(name);
   }
-  admin.initializeApp.mockClear();
-  admin.credential.cert.mockClear();
+  apps.length = 0;
+  initializeApp.mockClear();
+  cert.mockClear();
 }
-
-export default admin;

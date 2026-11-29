@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from "next";
-import { admin } from "~/lib/firebase/firebaseAdmin";
+import { getAdminAuth } from "~/lib/firebase/firebaseAdmin";
 import { resolveRole } from "~/lib/roles";
 import type { UserRole } from "~/types/auth";
 
@@ -25,7 +25,7 @@ export function withAuth(
 
     let decoded: { uid: string; role?: unknown };
     try {
-      decoded = await admin.auth().verifyIdToken(match[1]);
+      decoded = await getAdminAuth().verifyIdToken(match[1]);
     } catch {
       return res.status(401).json({ error: "Missing or invalid ID token" });
     }

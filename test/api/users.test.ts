@@ -5,7 +5,8 @@ import { postAs } from "../api-request";
 import { getUserById } from "~/server/usersQueries";
 import handler from "~/pages/api/users";
 
-vi.mock("firebase-admin", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/app", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/auth", () => import("../firebase-admin-mock"));
 
 const post = postAs(handler);
 

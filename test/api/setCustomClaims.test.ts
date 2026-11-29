@@ -1,13 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import admin, {
-  seedFirebaseUser,
-  seedIdToken,
-} from "../firebase-admin-mock";
+import { getAuth, seedFirebaseUser, seedIdToken } from "../firebase-admin-mock";
 import { postAs } from "../api-request";
 import handler from "~/pages/api/setCustomClaims";
 
-vi.mock("firebase-admin", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/app", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/auth", () => import("../firebase-admin-mock"));
 
 const post = postAs(handler);
 
@@ -21,7 +19,7 @@ describe("POST /api/setCustomClaims", () => {
       claims: { role: "admin" },
     });
 
-    const target = await admin.auth().getUser("target");
+    const target = await getAuth().getUser("target");
     expect(result.status).toBe(403);
     expect(target.customClaims).toBeUndefined();
   });
@@ -35,7 +33,7 @@ describe("POST /api/setCustomClaims", () => {
       claims: { role: "admin" },
     });
 
-    const target = await admin.auth().getUser("target");
+    const target = await getAuth().getUser("target");
     expect(result.status).toBe(200);
     expect(target.customClaims).toEqual({ role: "admin" });
     expect(target.tokensValidAfterTime).toBeDefined();
@@ -50,7 +48,7 @@ describe("POST /api/setCustomClaims", () => {
       claims: { role: "guest" },
     });
 
-    const target = await admin.auth().getUser("target");
+    const target = await getAuth().getUser("target");
     expect(result.status).toBe(400);
     expect(result.body).toEqual({ error: expect.any(String) as string });
     expect(target.customClaims).toBeUndefined();

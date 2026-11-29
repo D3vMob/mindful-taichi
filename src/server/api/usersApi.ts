@@ -7,7 +7,7 @@ import { type NextApiRequest, type NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
 import { type Users, users } from "~/server/db/schema";
 import {
-  admin,
+  getAdminAuth,
   countAdmins,
   revokeRefreshTokens,
   setCustomUserClaims,
@@ -30,10 +30,9 @@ const isAuthUserNotFound = (error: unknown) =>
 
 /** The User's Auth account, or undefined for an orphan User record that has none. */
 const findAuthAccount = (uid: string) =>
-  admin
-    .auth()
+  getAdminAuth()
     .getUser(uid)
-    .catch((error) => {
+    .catch((error: unknown) => {
       if (isAuthUserNotFound(error)) return undefined;
       throw error;
     });
@@ -205,10 +204,9 @@ export const deleteUser = async (
     await db.delete(users).where(eq(users.uuid, uuid));
 
     // Delete from Firebase Auth (using admin SDK)
-    await admin
-      .auth()
+    await getAdminAuth()
       .deleteUser(uuid)
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (!isAuthUserNotFound(error)) throw error;
       });
 

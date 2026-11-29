@@ -1,8 +1,13 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import admin from "firebase-admin";
-import { type ServiceAccount } from "firebase-admin";
+import {
+  cert,
+  getApps,
+  initializeApp,
+  type ServiceAccount,
+} from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 import { env } from "~/env";
 import { resolveRole } from "~/lib/roles";
 import { type UserRole } from "~/types/auth";
@@ -16,10 +21,14 @@ const serviceAccount: ServiceAccount = {
   clientEmail: env.FIREBASE_ADMIN_SDK_CLIENT_EMAIL,
 };
 
-if (!admin.apps.length) {
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
+if (!getApps().length) {
+  initializeApp({
+    credential: cert(serviceAccount),
   });
+}
+
+export function getAdminAuth() {
+  return getAuth();
 }
 
 // Set custom user claims
@@ -27,11 +36,11 @@ export async function setCustomUserClaims(
   uid: string,
   claims: { role: UserRole },
 ) {
-  await admin.app().auth().setCustomUserClaims(uid, claims);
+  await getAdminAuth().setCustomUserClaims(uid, claims);
 }
 
 export async function revokeRefreshTokens(uid: string) {
-  await admin.app().auth().revokeRefreshTokens(uid);
+  await getAdminAuth().revokeRefreshTokens(uid);
 }
 
 /** Number of Admins, counted from Auth account claims (never the User record mirror). */
@@ -39,7 +48,7 @@ export async function countAdmins(): Promise<number> {
   let count = 0;
   let pageToken: string | undefined;
   do {
-    const page = await admin.app().auth().listUsers(1000, pageToken);
+    const page = await getAdminAuth().listUsers(1000, pageToken);
     count += page.users.filter(
       (u) => resolveRole(u.customClaims) === "admin",
     ).length;
@@ -49,8 +58,7 @@ export async function countAdmins(): Promise<number> {
 }
 
 export async function createUserFirebase(email: string) {
-  const adminApp = admin.app();
-  const user = await adminApp.auth().createUser({
+  const user = await getAdminAuth().createUser({
     email,
     password: randomBytes(24).toString("base64url"),
     disabled: false,
@@ -59,10 +67,8 @@ export async function createUserFirebase(email: string) {
   let resetPasswordLink: string;
   let verifyEmailLink: string;
   try {
-    resetPasswordLink = await adminApp.auth().generatePasswordResetLink(email);
-    verifyEmailLink = await adminApp
-      .auth()
-      .generateEmailVerificationLink(email);
+    resetPasswordLink = await getAdminAuth().generatePasswordResetLink(email);
+    verifyEmailLink = await getAdminAuth().generateEmailVerificationLink(email);
   } catch (error) {
     await discardAuthAccount(user.uid, error);
     throw error;
@@ -80,9 +86,8 @@ export async function discardAuthAccount(uid: string, cause: unknown) {
 }
 
 export async function deleteFirebaseUser(uid: string): Promise<boolean> {
-  const adminApp = admin.app();
   try {
-    await adminApp.auth().deleteUser(uid);
+    await getAdminAuth().deleteUser(uid);
     return true;
   } catch (error) {
     console.error("Error deleting user:", error);
@@ -91,14 +96,11 @@ export async function deleteFirebaseUser(uid: string): Promise<boolean> {
 }
 
 export async function getFirebaseUserPhoto(uid: string) {
-  const adminApp = admin.app();
   try {
-    const user = await adminApp.auth().getUser(uid);
+    const user = await getAdminAuth().getUser(uid);
     return user.photoURL;
   } catch (error) {
     console.error("Error getting user photo:", error);
     return null;
   }
 }
-
-export { admin };

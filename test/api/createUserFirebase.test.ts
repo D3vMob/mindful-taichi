@@ -1,14 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import admin, {
-  seedFirebaseUser,
-  seedIdToken,
-} from "../firebase-admin-mock";
+import { getAuth, seedFirebaseUser, seedIdToken } from "../firebase-admin-mock";
 import { postAs } from "../api-request";
 import { getUserById } from "~/server/usersQueries";
 import handler from "~/pages/api/createUserFirebase";
 
-vi.mock("firebase-admin", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/app", () => import("../firebase-admin-mock"));
+vi.mock("firebase-admin/auth", () => import("../firebase-admin-mock"));
 
 const post = postAs(handler);
 
@@ -21,7 +19,7 @@ describe("POST /api/createUserFirebase", () => {
       role: "user",
     });
 
-    const listed = await admin.auth().listUsers();
+    const listed = await getAuth().listUsers();
     expect(result.status).toBe(403);
     expect(listed.users).toHaveLength(0);
   });
@@ -38,7 +36,7 @@ describe("POST /api/createUserFirebase", () => {
     });
 
     const uid = (result.body as { user: { uid: string } }).user.uid;
-    const account = await admin.auth().getUser(uid);
+    const account = await getAuth().getUser(uid);
     const record = await getUserById(uid);
     expect({
       status: result.status,
@@ -78,7 +76,7 @@ describe("POST /api/createUserFirebase", () => {
       role: "user",
     });
 
-    const listed = await admin.auth().listUsers();
+    const listed = await getAuth().listUsers();
     expect({
       status: result.status,
       error: (result.body as { error: string }).error,
@@ -94,18 +92,16 @@ describe("POST /api/createUserFirebase", () => {
 
   it("deletes the Auth account and reports the cause when the password-reset link cannot be generated", async () => {
     seedIdToken("a5-token", { uid: "a5", role: "admin" });
-    admin
-      .auth()
-      .generatePasswordResetLink.mockRejectedValueOnce(
-        new Error("reset link quota exceeded"),
-      );
+    getAuth().generatePasswordResetLink.mockRejectedValueOnce(
+      new Error("reset link quota exceeded"),
+    );
 
     const result = await post("a5-token", {
       email: "linkfail@example.com",
       role: "user",
     });
 
-    const listed = await admin.auth().listUsers();
+    const listed = await getAuth().listUsers();
     expect({
       status: result.status,
       error: (result.body as { error: string }).error,
@@ -121,17 +117,19 @@ describe("POST /api/createUserFirebase", () => {
 
   it("still reports the cause and logs the orphaned Auth account when it cannot be deleted after the User record fails", async () => {
     seedIdToken("a6-token", { uid: "a6", role: "admin" });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    admin
-      .auth()
-      .deleteUser.mockRejectedValueOnce(new Error("delete backend down"));
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    getAuth().deleteUser.mockRejectedValueOnce(
+      new Error("delete backend down"),
+    );
 
     const result = await post("a6-token", {
       email: `${"a".repeat(250)}@example.com`,
       role: "user",
     });
 
-    const orphan = (await admin.auth().listUsers()).users[0];
+    const orphan = (await getAuth().listUsers()).users[0];
     const logged = errorSpy.mock.calls.flat().map(String).join("\n");
     errorSpy.mockRestore();
     expect({
@@ -151,22 +149,22 @@ describe("POST /api/createUserFirebase", () => {
 
   it("still reports the link failure and logs the orphaned Auth account when it cannot be deleted", async () => {
     seedIdToken("a7-token", { uid: "a7", role: "admin" });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    admin
-      .auth()
-      .generatePasswordResetLink.mockRejectedValueOnce(
-        new Error("reset link quota exceeded"),
-      );
-    admin
-      .auth()
-      .deleteUser.mockRejectedValueOnce(new Error("delete backend down"));
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    getAuth().generatePasswordResetLink.mockRejectedValueOnce(
+      new Error("reset link quota exceeded"),
+    );
+    getAuth().deleteUser.mockRejectedValueOnce(
+      new Error("delete backend down"),
+    );
 
     const result = await post("a7-token", {
       email: "orphan@example.com",
       role: "user",
     });
 
-    const orphan = (await admin.auth().listUsers()).users[0];
+    const orphan = (await getAuth().listUsers()).users[0];
     const logged = errorSpy.mock.calls.flat().map(String).join("\n");
     errorSpy.mockRestore();
     expect({
@@ -193,7 +191,7 @@ describe("POST /api/createUserFirebase", () => {
       role: "user",
     });
 
-    const survivor = await admin.auth().getUser("existing");
+    const survivor = await getAuth().getUser("existing");
     const record = await getUserById("existing");
     expect({
       status: result.status,
@@ -222,8 +220,8 @@ describe("POST /api/createUserFirebase", () => {
 
     const firstUid = (first.body as { user: { uid: string } }).user.uid;
     const secondUid = (second.body as { user: { uid: string } }).user.uid;
-    const firstPassword = (await admin.auth().getUser(firstUid)).password;
-    const secondPassword = (await admin.auth().getUser(secondUid)).password;
+    const firstPassword = (await getAuth().getUser(firstUid)).password;
+    const secondPassword = (await getAuth().getUser(secondUid)).password;
     expect(firstPassword).toEqual(expect.any(String));
     expect(secondPassword).toEqual(expect.any(String));
     expect(firstPassword).not.toBe("");
