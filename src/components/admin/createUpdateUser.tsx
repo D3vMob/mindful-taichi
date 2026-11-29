@@ -137,7 +137,7 @@ export const CreateUpdateUser = ({
               throw new Error("Failed to update user");
             }
             await handleCustomClaim(params.idSlug, {
-              role: data.role ?? "user",
+              role: data.role === "admin" ? "admin" : "user",
             });
           })
           .then(async () => {
@@ -149,6 +149,8 @@ export const CreateUpdateUser = ({
           });
       } catch (error) {
         console.error("Error updating user:", error);
+        toast(error instanceof Error ? error.message : "Failed to update user");
+        setIsLoading(false);
       }
     } else {
       try {

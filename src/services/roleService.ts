@@ -1,6 +1,6 @@
-import { type UserClaims, type Permission, UserRole } from "~/types/auth";
+import { type UserClaims, type Permission } from "~/types/auth";
+import { resolveRole } from "~/lib/roles";
 import { auth } from "~/lib/firebase/firebase";
-import { PermissionService } from "./permissionService";
 
 export class RoleService {
   private static instance: RoleService;
@@ -14,37 +14,6 @@ export class RoleService {
     return RoleService.instance;
   }
 
-  async setUserRole(uid: string, role: UserRole): Promise<void> {
-    try {
-      const permissions = PermissionService.getPermissionsForRole(role);
-      const claims: UserClaims = {
-        role,
-        permissions,
-      };
-
-      const response = await fetch("/api/setCustomClaims", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ uid, claims }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to set user role");
-      }
-
-      // Force token refresh
-      const user = auth.currentUser;
-      if (user) {
-        await user.getIdToken(true);
-      }
-    } catch (error) {
-      console.error("Error setting user role:", error);
-      throw error;
-    }
-  }
-
   async getUserClaims(forceRefresh = false): Promise<UserClaims | null> {
     try {
       const user = auth.currentUser;
@@ -52,7 +21,7 @@ export class RoleService {
 
       const tokenResult = await user.getIdTokenResult(forceRefresh);
       return {
-        role: (tokenResult.claims.role as UserRole) ?? "guest",
+        role: resolveRole(tokenResult.claims),
         permissions: (tokenResult.claims.permissions as Permission[]) ?? [],
       };
     } catch (error) {
