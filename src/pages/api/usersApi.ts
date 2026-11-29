@@ -5,7 +5,30 @@ import { db } from "~/server/db";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
 import { type Users, users } from "~/server/db/schema";
-import { admin } from "~/lib/firebase/firebaseAdmin";
+import {
+  admin,
+  countAdmins,
+  revokeRefreshTokens,
+  setCustomUserClaims,
+} from "~/lib/firebase/firebaseAdmin";
+import { resolveRole } from "~/lib/roles";
+import type { UserRole } from "~/types/auth";
+
+type Caller = { uid: string; role: UserRole };
+
+const isAdminOrSelf = (req: NextApiRequest, caller: Caller) =>
+  caller.role === "admin" || caller.uid === req.query.id;
+const PARTICIPANT_EDITABLE = new Set(["fav", "name", "surname"]);
+
+const NO_ADMIN_LEFT = "This change would leave the site with no Admin";
+
+/** True when a User with this Role is the site's last Admin, so they must keep the Role. */
+const isOnlyAdmin = async (role: UserRole) =>
+  role === "admin" && (await countAdmins()) <= 1;
+
+const isAuthUserNotFound = (error: unknown) =>
+  (error as { code?: string } | null)?.code === "auth/user-not-found";
+
 export const createUser = async (req: NextApiRequest, res: NextApiResponse) => {
   const { name, surname, email, section, uuid, role } = req.body as Users;
 
@@ -46,7 +69,11 @@ export const getUsers = async (req: NextApiRequest, res: NextApiResponse) => {
 export const getUserById = async (
   req: NextApiRequest,
   res: NextApiResponse,
+  caller: Caller,
 ) => {
+  if (!isAdminOrSelf(req, caller)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
   const { id } = req.query;
 
   if (!id || typeof id !== "string") {
@@ -69,12 +96,31 @@ export const getUserById = async (
   }
 };
 
-export const updateUser = async (req: NextApiRequest, res: NextApiResponse) => {
+export const updateUser = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  caller: Caller,
+) => {
+  if (!isAdminOrSelf(req, caller)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  if (caller.role !== "admin") {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    if (Object.keys(body).some((key) => !PARTICIPANT_EDITABLE.has(key))) {
+      return res
+        .status(403)
+        .json({ error: "Participants may only change fav, name and surname" });
+    }
+  }
   const { id } = req.query;
   const { fav, name, surname, email, section, role } = req.body as Users;
 
   if (!id || typeof id !== "string") {
     return res.status(400).json({ error: "Valid user ID is required" });
+  }
+
+  if (role !== undefined && role !== "admin" && role !== "user") {
+    return res.status(400).json({ error: "Role must be admin or user" });
   }
 
   try {
@@ -86,11 +132,27 @@ export const updateUser = async (req: NextApiRequest, res: NextApiResponse) => {
       return res.status(404).json({ error: "User not found" });
     }
 
+    let roleChanged = false;
+    if (caller.role === "admin" && role) {
+      const currentRole = resolveRole(
+        (await admin.auth().getUser(id)).customClaims,
+      );
+      roleChanged = role !== currentRole;
+      if (roleChanged && (await isOnlyAdmin(currentRole))) {
+        return res.status(409).json({ error: NO_ADMIN_LEFT });
+      }
+    }
+
     const result = await db
       .update(users)
       .set({ fav, name, surname, email, section, role })
       .where(eq(users.uuid, id))
       .returning();
+
+    if (roleChanged && role) {
+      await setCustomUserClaims(id, { role });
+      await revokeRefreshTokens(id);
+    }
 
     res
       .status(200)
@@ -101,19 +163,44 @@ export const updateUser = async (req: NextApiRequest, res: NextApiResponse) => {
   }
 };
 
-export const deleteUser = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { uuid } = req.body;
+export const deleteUser = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  caller: Caller,
+) => {
+  if (!isAdminOrSelf(req, caller)) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  const uuid = req.query.id;
 
-  if (!uuid) {
+  if (!uuid || typeof uuid !== "string") {
     return res.status(400).json({ error: "UUID is required" });
   }
 
   try {
+    if (caller.role === "admin") {
+      const target = await admin
+        .auth()
+        .getUser(uuid)
+        .catch((error) => {
+          if (isAuthUserNotFound(error)) return undefined;
+          throw error;
+        });
+      if (target && (await isOnlyAdmin(resolveRole(target.customClaims)))) {
+        return res.status(409).json({ error: NO_ADMIN_LEFT });
+      }
+    }
+
     // Delete from database
     await db.delete(users).where(eq(users.uuid, uuid));
 
     // Delete from Firebase Auth (using admin SDK)
-    await admin.auth().deleteUser(uuid);
+    await admin
+      .auth()
+      .deleteUser(uuid)
+      .catch((error) => {
+        if (!isAuthUserNotFound(error)) throw error;
+      });
 
     return res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
