@@ -3,6 +3,7 @@ import "server-only";
 import admin from "firebase-admin";
 import { type ServiceAccount } from "firebase-admin";
 import { env } from "~/env";
+import { resolveRole } from "~/lib/roles";
 import { type UserRole } from "~/types/auth";
 
 const serviceAccount: ServiceAccount = {
@@ -30,6 +31,20 @@ export async function setCustomUserClaims(
 
 export async function revokeRefreshTokens(uid: string) {
   await admin.app().auth().revokeRefreshTokens(uid);
+}
+
+/** Number of Admins, counted from Auth account claims (never the User record mirror). */
+export async function countAdmins(): Promise<number> {
+  let count = 0;
+  let pageToken: string | undefined;
+  do {
+    const page = await admin.app().auth().listUsers(1000, pageToken);
+    count += page.users.filter(
+      (u) => resolveRole(u.customClaims) === "admin",
+    ).length;
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return count;
 }
 
 const randomPassword = Math.random().toString(36).slice(-8);
