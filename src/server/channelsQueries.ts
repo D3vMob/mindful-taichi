@@ -2,8 +2,13 @@ import "server-only";
 
 import { db } from "./db";
 
-import { type InsertChannel, channels, type Channels } from "./db/schema";
-import { eq } from "drizzle-orm";
+import {
+  type InsertChannel,
+  channels,
+  type Channels,
+  users,
+} from "./db/schema";
+import { eq, sql } from "drizzle-orm";
 
 export async function getAllPlaylists() {
   const channels = await db.query.channels.findMany({
@@ -24,20 +29,70 @@ export async function createChannel(channel: InsertChannel) {
   return newChannel;
 }
 
-export async function updateChannel(channel: Channels, channelId: number) {
-  const updatedChannel = await db
-    .update(channels)
-    .set(channel)
-    .where(eq(channels.id, channelId))
-    .returning();
-  return updatedChannel;
+// Rewrites the Channel access of every User record that grants `oldShortName`
+// as an exact "/"-separated token: replaced by `newShortName`, or removed when
+// it is omitted. Empty segments are dropped.
+function rewriteUsersChannelAccess(
+  oldShortName: string,
+  newShortName?: string,
+) {
+  const tokens = sql`string_to_array(${users.section}, '/')`;
+  const rewritten =
+    newShortName === undefined
+      ? sql`array_remove(${tokens}, ${oldShortName})`
+      : sql`array_replace(${tokens}, ${oldShortName}, ${newShortName})`;
+  return db
+    .update(users)
+    .set({
+      section: sql`array_to_string(array_remove(${rewritten}, ''), '/')`,
+    })
+    .where(sql`${oldShortName} = ANY(${tokens})`);
 }
 
-export async function deleteChannel(channelId: number) {
-  const deletedChannel = await db
-    .delete(channels)
-    .where(eq(channels.id, channelId));
-  return deletedChannel;
+export async function updateChannel(
+  channelId: number,
+  changes: Partial<Omit<InsertChannel, "id" | "createdAt" | "updatedAt">>,
+): Promise<Channels | undefined> {
+  const current = await getChannelById(channelId);
+  if (!current) return undefined;
+
+  const updateChannelQuery = db
+    .update(channels)
+    .set(changes)
+    .where(eq(channels.id, channelId))
+    .returning();
+
+  const renamed =
+    changes.shortName !== undefined && changes.shortName !== current.shortName;
+
+  if (!renamed) {
+    const [updated] = await updateChannelQuery;
+    return updated;
+  }
+
+  const rewriteChannelAccess = rewriteUsersChannelAccess(
+    current.shortName,
+    changes.shortName,
+  );
+
+  const [, updatedRows] = await db.batch([
+    rewriteChannelAccess,
+    updateChannelQuery,
+  ]);
+  return updatedRows[0];
+}
+
+export async function deleteChannel(
+  channelId: number,
+): Promise<Channels | undefined> {
+  const current = await getChannelById(channelId);
+  if (!current) return undefined;
+
+  const [, deletedRows] = await db.batch([
+    rewriteUsersChannelAccess(current.shortName),
+    db.delete(channels).where(eq(channels.id, channelId)).returning(),
+  ]);
+  return deletedRows[0];
 }
 
 export async function activateChannel(channelId: number, activity: boolean) {
