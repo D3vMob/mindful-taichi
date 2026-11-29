@@ -40,7 +40,11 @@ vi.mock("~/services/authService", () => ({
 }));
 
 import { ID_TOKEN_COOKIE } from "~/lib/idTokenCookie";
-import { LoginGate } from "./LoginGate";
+import { type LoginGate as LoginGateComponent } from "./LoginGate";
+
+// Re-imported per test: LoginGate keeps its auto-return marker in a module
+// variable, which would otherwise leak from one test into the next.
+let LoginGate: typeof LoginGateComponent;
 
 const signedIn: AuthStatus = {
   user: {
@@ -64,7 +68,9 @@ const cookie = () =>
     .find((c) => c.startsWith(`${ID_TOKEN_COOKIE}=`))
     ?.split("=")[1];
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ LoginGate } = await import("./LoginGate"));
   replace.mockReset();
   push.mockReset();
   signIn.mockReset();
@@ -111,6 +117,7 @@ describe("LoginGate", () => {
     render(<LoginGate next="/nav/admin" />);
 
     await waitFor(() => expect(signInForm()).not.toBeNull());
+    expect(getIdToken).toHaveBeenCalledWith(true);
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -169,6 +176,7 @@ describe("LoginGate", () => {
     useAuth.mockReturnValue(signedIn);
     const { rerender } = render(<LoginGate next="/nav/admin" />);
     await waitFor(() => expect(signInForm()).not.toBeNull());
+    expect(getIdToken).toHaveBeenCalledWith(true);
 
     getIdToken.mockResolvedValue("u2-token");
     currentUser = { ...makeCurrentUser(), uid: "u2" };
@@ -219,6 +227,24 @@ describe("LoginGate", () => {
 
       getIdToken.mockResolvedValue("fresh-token");
       render(<LoginGate next="/nav/storage-unavailable" />);
+
+      await waitFor(() => expect(signInForm()).not.toBeNull());
+      expect(screen.getByRole("alert").textContent).toBe(
+        "セッションを確認できませんでした。もう一度サインインしてください。",
+      );
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("returns on the first arrival and shows the error on the second when sessionStorage reads work but writes fail", async () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("QuotaExceededError");
+      });
+
+      await returnOnce("/nav/write-blocked");
+      expect(cookie()).toBe("fresh-token");
+
+      getIdToken.mockResolvedValue("fresh-token");
+      render(<LoginGate next="/nav/write-blocked" />);
 
       await waitFor(() => expect(signInForm()).not.toBeNull());
       expect(screen.getByRole("alert").textContent).toBe(
