@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "~/server/db";
+import { errorReason } from "~/server/db/error-reason";
 import { type InsertSchedule, schedule } from "~/server/db/schema";
 export const getScheduleByIdAPI = async (
   req: NextApiRequest,
@@ -23,9 +24,8 @@ export const getScheduleByIdAPI = async (
     }
     res.status(200).json({ message: "Schedule fetched successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to fetch schedule: ${(error as Error).message}` });
+    console.error("Failed to fetch schedule:", errorReason(error));
+    res.status(500).json({ error: "Failed to fetch schedule" });
   }
 };
 export const createScheduleAPI = async (
@@ -43,9 +43,8 @@ export const createScheduleAPI = async (
     const result = await db.insert(schedule).values({ content }).returning();
     res.status(200).json({ message: "Schedule created successfully", result });
   } catch (error) {
-    res.status(500).json({
-      error: `Failed to create schedule: ${(error as Error).message}`,
-    });
+    console.error("Failed to create schedule:", errorReason(error));
+    res.status(500).json({ error: "Failed to create schedule" });
   }
 };
 export const updateScheduleAPI = async (
@@ -67,8 +66,7 @@ export const updateScheduleAPI = async (
       .returning();
     res.status(200).json({ message: "Post updated successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to update post: ${(error as Error).message}` });
+    console.error("Failed to update schedule:", errorReason(error));
+    res.status(500).json({ error: "Failed to update schedule" });
   }
 };

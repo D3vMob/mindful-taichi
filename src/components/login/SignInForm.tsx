@@ -1,5 +1,4 @@
 "use client";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authService } from "~/services/authService";
 import { toast } from "sonner";
@@ -8,14 +7,16 @@ import { Input } from "~/components/ui/input";
 import { AuthMode } from "~/types/auth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SignInInput, signInSchema } from "~/lib/firebase/authValidations";
+import { type SignInInput, signInSchema } from "~/lib/firebase/authValidations";
+import { safeNextPath } from "~/lib/safeNextPath";
 import { Form } from "../ui/form";
 
 interface SignInFormProps {
   setAuthMode: (mode: AuthMode) => void;
+  next?: string;
 }
 
-export function SignInForm({ setAuthMode }: SignInFormProps) {
+export function SignInForm({ setAuthMode, next = "/" }: SignInFormProps) {
   const form = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
     defaultValues: {
@@ -30,7 +31,7 @@ export function SignInForm({ setAuthMode }: SignInFormProps) {
   const onSubmit = async (data: SignInInput) => {
     try {
       await authService.signIn(data);
-      router.push("/");
+      router.push(safeNextPath(next));
       toast.success("サインインに成功しました!");
     } catch (error) {
       toast.error(

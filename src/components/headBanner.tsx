@@ -8,6 +8,7 @@ import { quotes } from "~/lib/quotes";
 const yujiBoku = Yuji_Boku({ subsets: ["latin"], weight: "400" });
 
 export const HeadBanner = () => {
+  // eslint-disable-next-line react-hooks/purity -- the quote is intentionally random on each render
   const quote = quotes[Math.floor(Math.random() * quotes.length)];
 
   return (

@@ -1,4 +1,4 @@
-import dynamic from "next/dynamic";
+import DeleteComment from "~/components/editor/deleteComment";
 import { CreateComment } from "~/components/editor/createComment";
 import { UpdateComment } from "~/components/editor/updateComment";
 import { HeadBanner } from "~/components/headBanner";
@@ -7,11 +7,6 @@ import { UpdateSchedule } from "~/components/home/updateSchedule";
 import { getPosts } from "~/server/postsQeries";
 import { getSchedule } from "~/server/scheduleQueries";
 import Image from "next/image";
-
-const DeleteComment = dynamic(
-  () => import("~/components/editor/deleteComment"),
-  { ssr: false },
-);
 
 export default async function HomePage() {
   const posts = await getPosts();

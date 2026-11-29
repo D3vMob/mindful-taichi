@@ -8,8 +8,7 @@ import { useEffect, useState } from "react";
 import { type Users, type Channels } from "~/server/db/schema";
 import { VideoSubMenu } from "./videoSubMenu";
 import { LoginButton } from "./header/LoginButton";
-import { UserRole } from "~/types/auth";
-import { auth } from "~/lib/firebase/firebase";
+import { authFetch } from "~/lib/authFetch";
 import { type StaticImport } from "next/dist/shared/lib/get-img-props";
 import { useAuth } from "~/context/authContext";
 
@@ -41,10 +40,7 @@ export default function Navigation({
     const userSection = async () => {
       if (!user?.uid) return;
       try {
-        const response = await fetch(`/api/users/${user.uid}`);
-        if (!response.ok) {
-          throw new Error("Failed to fetch user data");
-        }
+        const response = await authFetch(`/api/users/${user.uid}`);
         const data = (await response.json()) as UserData;
         const accesses = data.user.section ?? "";
         const accessesArray = accesses.split("/");
@@ -102,7 +98,7 @@ export default function Navigation({
           <VideoSubMenu
             channelList={channelList}
             toggle={toggle}
-            path={videoPath ? videoPath : ""}
+            path={videoPath ?? ""}
             access={access}
           />
         ) : null}

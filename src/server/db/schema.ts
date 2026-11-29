@@ -8,6 +8,7 @@ import {
   pgTableCreator,
   serial,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -43,10 +44,12 @@ export const users = createTable(
       () => new Date(),
     ),
   },
-  (example) => ({
-    nameIdex: index("name_idex").on(example.name),
-    surnameIdex: index("surname_idex").on(example.surname),
-  }),
+  (example) => [
+    index("name_idex").on(example.name),
+    index("surname_idex").on(example.surname),
+    uniqueIndex("users_uuid_unique").on(example.uuid),
+    uniqueIndex("users_email_unique").on(example.email),
+  ],
 );
 
 export const channels = createTable(
@@ -65,9 +68,7 @@ export const channels = createTable(
       () => new Date(),
     ),
   },
-  (example) => ({
-    nameIdex: index("channels_name_idex").on(example.name),
-  }),
+  (example) => [index("channels_name_idex").on(example.name)],
 );
 
 export const posts = createTable(
@@ -83,9 +84,7 @@ export const posts = createTable(
       () => new Date(),
     ),
   },
-  (example) => ({
-    contentIdex: index("text_content_idex").on(example.content),
-  }),
+  (example) => [index("text_content_idex").on(example.content)],
 );
 
 export const schedule = createTable(
@@ -101,9 +100,7 @@ export const schedule = createTable(
       () => new Date(),
     ),
   },
-  (example) => ({
-    contentIdex: index("schedule_content_idex").on(example.content),
-  }),
+  (example) => [index("schedule_content_idex").on(example.content)],
 );
 
 export type Schedule = InferSelectModel<typeof posts>;

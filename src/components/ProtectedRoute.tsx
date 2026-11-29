@@ -2,6 +2,7 @@
 import { type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "~/context/authContext";
+import { loginUrl } from "~/lib/loginUrl";
 import { type UserRole, type Permission } from "~/types/auth";
 import { PermissionService } from "~/services/permissionService";
 import { Loader2Icon } from "lucide-react";
@@ -29,7 +30,7 @@ export const ProtectedRoute = ({
   }
 
   if (error || !user) {
-    router.push("/login");
+    router.push(loginUrl(window.location.pathname + window.location.search));
     return null;
   }
   // Check role

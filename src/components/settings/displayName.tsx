@@ -71,6 +71,7 @@ export const DisplayName = () => {
       ) : (
         <div className="flex items-center justify-between gap-2">
           <span>
+            {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty display name must fall back to the email */}
             {user?.displayName ? user?.displayName : user?.email?.split("@")[0]}
           </span>
           <Pencil

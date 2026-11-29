@@ -22,13 +22,11 @@ import {
 } from "~/components/ui/select";
 import { Badge } from "~/components/ui/badge";
 import { Loader2Icon, X } from "lucide-react";
-import { type InsertUser, type Channels, type Users } from "~/server/db/schema";
+import { type Channels, type Users } from "~/server/db/schema";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import {
-  handleCreateUserFirebase,
-  handleCustomClaim,
-} from "~/lib/firebase/auth";
+import { handleCreateUserFirebase } from "~/lib/firebase/auth";
+import { authFetch } from "~/lib/authFetch";
 import { sendMail } from "~/lib/sendMail";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -75,10 +73,7 @@ export const CreateUpdateUser = ({
 
     const fetchData = async () => {
       try {
-        const result = await fetch(`/api/users/${params.idSlug}`);
-        if (!result.ok) {
-          throw new Error("Failed to fetch user data");
-        }
+        const result = await authFetch(`/api/users/${params.idSlug}`);
         const userData = (await result.json()) as userData;
         const currentUserData = userData.user;
         form.reset({
@@ -125,72 +120,57 @@ export const CreateUpdateUser = ({
     setIsLoading(true);
     if (params.idSlug !== "0") {
       try {
-        await fetch(`/api/users/${params.idSlug}`, {
+        await authFetch(`/api/users/${params.idSlug}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify(data),
-        })
-          .then(async (response) => {
-            if (!response.ok) {
-              throw new Error("Failed to update user");
-            }
-            await handleCustomClaim(params.idSlug, {
-              role: data.role ?? "user",
-            });
-          })
-          .then(async () => {
-            await refreshUsers();
-          })
-          .then(() => {
-            setIsLoading(false);
-            router.push("/nav/admin");
-          });
+        });
+        await refreshUsers();
+        setIsLoading(false);
+        router.push("/nav/admin");
       } catch (error) {
         console.error("Error updating user:", error);
+        toast(error instanceof Error ? error.message : "Failed to update user");
+        setIsLoading(false);
       }
     } else {
       try {
-        if (!data.email) return;
-        await handleCreateUserFirebase(data.email).then(async (userData) => {
-          if (!userData) return;
-          const newData = {
-            ...data,
-            uuid: userData.user.user.uid ?? "",
-          } as InsertUser;
-          const result = await fetch(`/api/users`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(newData),
-          });
-          if (!result.ok) {
-            throw new Error("Failed to create user");
-          }
+        if (!data.email) {
+          setIsLoading(false);
+          return;
+        }
+        const userData = await handleCreateUserFirebase({
+          email: data.email,
+          name: data.name,
+          surname: data.surname,
+          section: data.section,
+          role: data.role === "admin" ? "admin" : "user",
+        });
 
-          toast("ユーザーの作成に成功しました", {
-            description: new Date().toLocaleString(),
-          });
-          void sendMail({
-            sendTo: data.email,
-            subject: "アカウント設定 / Account settings",
-            text: "",
-            html: `<p>まず、メールアドレスの確認を行いますので、以下のリンクをクリックしてください。</p> 
+        toast("ユーザーの作成に成功しました", {
+          description: new Date().toLocaleString(),
+        });
+        void sendMail({
+          sendTo: data.email,
+          subject: "アカウント設定 / Account settings",
+          text: "",
+          html: `<p>まず、メールアドレスの確認を行いますので、以下のリンクをクリックしてください。</p> 
             <p>Please verify your account by clicking on the following link</p> 
             <p><a href="${userData.user.verify}">メールアドレスを確認する / Verify Email</a></p>
             <p>次に、下のリンクをクリックして、ログインするためのパスワードを作成してください。</p> 
             <p>And please generate a NEW password in 
             order to login, by clicking on the following link </p>
             <p><a href="${userData.user.reset}">パスワードを作成してください / Reset Password</a></p>`,
-          });
         });
-        await refreshUsers().then(() => {
-          router.push("/nav/admin");
-        });
+        await refreshUsers();
+        router.push("/nav/admin");
       } catch (error) {
-        toast("ユーザー作成エラー");
+        toast.error(
+          error instanceof Error ? error.message : "ユーザー作成エラー",
+        );
+        setIsLoading(false);
       }
     }
   };
@@ -267,6 +247,7 @@ export const CreateUpdateUser = ({
                       <FormControl>
                         <Select
                           onValueChange={field.onChange}
+                          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty role must fall back to "user"
                           value={field.value ? field.value : "user"}
                           disabled={isLoading}
                         >

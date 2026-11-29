@@ -6,7 +6,13 @@ import { SignUpForm } from "./SignUpForm";
 import { ResetPasswordForm } from "./ResetPasswordForm";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 
-export function AuthLayout() {
+export function AuthLayout({
+  next = "/",
+  error,
+}: {
+  next?: string;
+  error?: string;
+}) {
   const [authMode, setAuthMode] = useState<AuthMode>(AuthMode.SIGN_IN);
 
   const renderAuthComponent = () => {
@@ -16,7 +22,7 @@ export function AuthLayout() {
       case AuthMode.RESET_PASSWORD:
         return <ResetPasswordForm setAuthMode={setAuthMode} />;
       default:
-        return <SignInForm setAuthMode={setAuthMode} />;
+        return <SignInForm setAuthMode={setAuthMode} next={next} />;
     }
   };
 
@@ -37,7 +43,14 @@ export function AuthLayout() {
         <CardHeader>
           <CardTitle className="text-center">{getTitle()}</CardTitle>
         </CardHeader>
-        <CardContent>{renderAuthComponent()}</CardContent>
+        <CardContent>
+          {error && (
+            <p role="alert" className="text-destructive mb-4 text-center text-sm">
+              {error}
+            </p>
+          )}
+          {renderAuthComponent()}
+        </CardContent>
       </Card>
     </div>
   );

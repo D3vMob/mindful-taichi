@@ -6,21 +6,17 @@ import {
   type UserCredential,
 } from "firebase/auth";
 import { auth } from "~/lib/firebase/firebase";
-import { roleService } from "./roleService";
-import { type UserRole } from "~/types/auth";
-import { SignInInput, signInSchema } from "~/lib/firebase/authValidations";
+import { authFetch } from "~/lib/authFetch";
+import { type SignInInput, signInSchema } from "~/lib/firebase/authValidations";
 import { z } from "zod";
-import { InsertUser, Users } from "~/server/db/schema";
-import { handleCustomClaim } from "~/lib/firebase/auth";
-
-interface UserData {
-  user: Users;
-}
+import { type InsertUser } from "~/server/db/schema";
 
 export class AuthService {
   private static instance: AuthService;
 
-  private constructor() {}
+  private constructor() {
+    // Singleton: use getInstance().
+  }
 
   public static getInstance(): AuthService {
     if (!AuthService.instance) {
@@ -40,12 +36,6 @@ export class AuthService {
         validated.password,
       );
 
-      // Check and set default role if needed
-      const claims = await roleService.getUserClaims();
-      if (!claims?.role) {
-        await roleService.setUserRole(userCredential.user.uid, "user");
-      }
-
       return userCredential;
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -57,9 +47,8 @@ export class AuthService {
 
   async signUp(email: string, password: string) {
     try {
-      await createUserWithEmailAndPassword(auth, email, password)
-        .then(async (result) => {
-          if (!result.user) result;
+      await createUserWithEmailAndPassword(auth, email, password).then(
+        async (result) => {
           const newData = {
             name: result.user.displayName ?? "",
             surname: "",
@@ -69,27 +58,17 @@ export class AuthService {
             role: "user",
           } as InsertUser;
 
-          const response = await fetch(`/api/users`, {
+          await authFetch(`/api/users`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify(newData),
           });
-
-          if (!response.ok) {
-            console.error(`Failed to create user: ${response.statusText}`);
-            throw new Error(`Failed to create user: ${response.statusText}`);
-          }
-        })
-        .then(async () => {
-          if (auth.currentUser?.uid) {
-            await handleCustomClaim(auth.currentUser.uid, { role: "user" });
-          }
-        });
-    } catch (claimError) {
-      console.error("Failed to set custom claims:", claimError);
-      // Continue execution even if claims fail
+        },
+      );
+    } catch (error) {
+      console.error("Failed to sign up:", error);
     } finally {
       await signOut(auth);
     }

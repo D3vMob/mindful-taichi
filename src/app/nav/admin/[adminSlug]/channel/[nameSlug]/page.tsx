@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { toast } from "sonner";
@@ -18,14 +19,18 @@ import { deleteChannel, getChannelById } from "~/server/channelsQueries";
 export default async function AdminPage({
   params,
 }: {
-  params: { adminSlug: string };
+  params: Promise<{ adminSlug: string; nameSlug: string }>;
 }) {
-  const channelDetails = await getChannelById(Number(params.adminSlug));
+  const { adminSlug, nameSlug } = await params;
+  const pagePath = `/nav/admin/${encodeURIComponent(adminSlug)}/channel/${encodeURIComponent(nameSlug)}`;
+  await requireAdmin(pagePath);
+  const channelDetails = await getChannelById(Number(adminSlug));
 
   const handleDelete = async () => {
     "use server";
-    if (Number(params.adminSlug) !== 0) {
-      await deleteChannel(Number(params.adminSlug))
+    await requireAdmin(pagePath);
+    if (Number(adminSlug) !== 0) {
+      await deleteChannel(Number(adminSlug))
         .then(() => redirect("/nav/admin/"))
         .then(() =>
           toast("チャンネルは削除されました", {

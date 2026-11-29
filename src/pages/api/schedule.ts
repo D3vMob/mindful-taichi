@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { getSchedule } from "~/server/scheduleQueries";
-import { createScheduleAPI, updateScheduleAPI } from "./scheduleApi";
+import { createScheduleAPI, updateScheduleAPI } from "~/server/api/scheduleApi";
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === "GET") {
     return getSchedule();

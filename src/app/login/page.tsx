@@ -1,14 +1,10 @@
-import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
-import { AuthLayout } from "~/components/login/AuthLayout";
+import { LoginGate } from "~/components/login/LoginGate";
 
-export default async function LoginPage() {
-  // Redirect if user is already authenticated
-  const session = cookies().get("session");
-
-  if (session) {
-    redirect("/");
-  }
-
-  return <AuthLayout />;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const { next } = await searchParams;
+  return <LoginGate next={(Array.isArray(next) ? next[0] : next) ?? null} />;
 }

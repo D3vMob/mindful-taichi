@@ -1,10 +1,13 @@
 import "server-only";
 
 import { db } from "./db";
-import { type InsertUser, users, type Users } from "./db/schema";
+import { users, type Users } from "./db/schema";
 import { eq } from "drizzle-orm";
+import { unstable_noStore as noStore } from "next/cache";
 
 export async function getAllUsers() {
+  // Next caches the driver's fetch calls, so a newly created User would never be listed.
+  noStore();
   const users = await db.query.users.findMany({
     orderBy: (users, { asc }) => [asc(users.createdAt)],
   });
@@ -26,7 +29,7 @@ export async function getUserById(uuid: string) {
   return user;
 }
 
-export async function createUser(user: InsertUser) {
+export async function createUser(user: typeof users.$inferInsert) {
   const newUser = await db.insert(users).values(user);
   return newUser;
 }
@@ -34,7 +37,7 @@ export async function createUser(user: InsertUser) {
 export async function updateUser(user: Users, userId: string) {
   const updatedUser = await db
     .update(users)
-    .set(user)
+    .set({ ...user, updatedAt: new Date() })
     .where(eq(users.uuid, userId))
     .returning();
   return updatedUser;

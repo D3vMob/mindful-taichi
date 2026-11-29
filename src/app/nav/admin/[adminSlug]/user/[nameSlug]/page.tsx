@@ -1,3 +1,4 @@
+import { requireAdmin } from "~/server/auth/adminSession";
 import Link from "next/link";
 import { Button } from "~/components/ui/button";
 import { deleteUser, getUserById } from "~/server/usersQueries";
@@ -19,14 +20,18 @@ import { toast } from "sonner";
 export default async function AdminPage({
   params,
 }: {
-  params: { adminSlug: string };
+  params: Promise<{ adminSlug: string; nameSlug: string }>;
 }) {
-  const userDetails = await getUserById(params.adminSlug);
+  const { adminSlug, nameSlug } = await params;
+  const pagePath = `/nav/admin/${encodeURIComponent(adminSlug)}/user/${encodeURIComponent(nameSlug)}`;
+  await requireAdmin(pagePath);
+  const userDetails = await getUserById(adminSlug);
   const handleDelete = async () => {
     "use server";
-    if (Number(params.adminSlug) !== 0) {
-      await deleteUser(params.adminSlug)
-        .then(() => deleteFirebaseUser(params.adminSlug))
+    await requireAdmin(pagePath);
+    if (Number(adminSlug) !== 0) {
+      await deleteUser(adminSlug)
+        .then(() => deleteFirebaseUser(adminSlug))
         .then(() => redirect("/nav/admin/"))
         .then(() =>
           toast("ユーザーは削除されました", {

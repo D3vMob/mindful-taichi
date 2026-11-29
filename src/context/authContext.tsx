@@ -2,8 +2,10 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "~/lib/firebase/firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import { AuthStatus, AuthUser, UserRole } from "~/types/auth";
+import { onIdTokenChanged } from "firebase/auth";
+import { syncIdTokenCookie } from "~/lib/idTokenCookie";
+import { type AuthStatus, type AuthUser } from "~/types/auth";
+import { resolveRole } from "~/lib/roles";
 
 const AuthContext = createContext<AuthStatus>({
   user: null,
@@ -19,48 +21,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(
+    const unsubscribe = onIdTokenChanged(
       auth,
-      async (firebaseUser) => {
-        try {
-          if (firebaseUser) {
-            // Get the ID token with claims
-            const tokenResult = await firebaseUser.getIdTokenResult();
+      (firebaseUser) =>
+        void (async () => {
+          try {
+            if (firebaseUser) {
+              // Get the ID token with claims
+              const tokenResult = await firebaseUser.getIdTokenResult();
+              syncIdTokenCookie(tokenResult.token);
 
-            const authUser: AuthUser = {
-              uid: firebaseUser.uid,
-              email: firebaseUser.email,
-              displayName: firebaseUser.displayName,
-              photoURL: firebaseUser.photoURL,
-              role: (tokenResult.claims.role as UserRole) ?? "guest",
-              permissions: (tokenResult.claims.permissions as string[]) ?? [],
-            };
+              const authUser: AuthUser = {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName: firebaseUser.displayName,
+                photoURL: firebaseUser.photoURL,
+                role: resolveRole(tokenResult.claims),
+                permissions: (tokenResult.claims.permissions as string[]) ?? [],
+              };
 
-            setAuthStatus({
-              user: authUser,
-              loading: false,
-              error: null,
-            });
-          } else {
+              setAuthStatus({
+                user: authUser,
+                loading: false,
+                error: null,
+              });
+            } else {
+              syncIdTokenCookie(null);
+              setAuthStatus({
+                user: null,
+                loading: false,
+                error: null,
+              });
+            }
+          } catch (error) {
             setAuthStatus({
               user: null,
               loading: false,
-              error: null,
+              error: error as Error,
             });
           }
-        } catch (error) {
-          setAuthStatus({
-            user: null,
-            loading: false,
-            error: error as Error,
-          });
-        }
-      },
+        })(),
       (error) => {
         setAuthStatus({
           user: null,
           loading: false,
-          error: error as Error,
+          error: error,
         });
       },
     );
