@@ -8,6 +8,10 @@ plus Neon HTTP proxy test stack with docker compose.
 
 - test-one: `pnpm vitest run {file}`
 - test-all: `pnpm test`
+- smoke (admin users): `pnpm smoke:admin-users` — runs `next build` and
+  `next start` against its own disposable stack (`mindful-taichi-smoke`,
+  ports 54339/4455) and checks a newly inserted User is listed on
+  `/nav/admin`. Needs Docker, takes about a minute.
 
 To give a checkout its own test stack, set `TEST_STACK_NAME`,
 `TEST_POSTGRES_PORT` and `TEST_NEON_PROXY_PORT` (defaults `mindful-taichi-test`,
