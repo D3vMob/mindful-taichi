@@ -1,14 +1,15 @@
 import { ProtectedRoute } from "~/components/ProtectedRoute";
 import { YoutubePlaylist } from "~/components/youtubPlaylist";
 
-export default function VideoPage({
+export default async function VideoPage({
   params,
 }: {
-  params: { videoSlug: string; slug: string };
+  params: Promise<{ videoSlug: string; slug: string }>;
 }) {
+  const { slug } = await params;
   return (
     <ProtectedRoute>
-      <YoutubePlaylist playlistIdInput={params.slug} />
+      <YoutubePlaylist playlistIdInput={slug} />
     </ProtectedRoute>
   );
 }

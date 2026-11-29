@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 import { resolveTestStack } from "./test/test-database";
 
@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // `next build` compiles test files under src/pages/api into .next; never collect them.
+    exclude: [...configDefaults.exclude, ".next/**"],
     globalSetup: ["./test/global-setup.ts"],
     setupFiles: ["./test/setup.ts"],
     fileParallelism: false,

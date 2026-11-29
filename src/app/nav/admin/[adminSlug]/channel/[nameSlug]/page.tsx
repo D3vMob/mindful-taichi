@@ -18,14 +18,15 @@ import { deleteChannel, getChannelById } from "~/server/channelsQueries";
 export default async function AdminPage({
   params,
 }: {
-  params: { adminSlug: string };
+  params: Promise<{ adminSlug: string }>;
 }) {
-  const channelDetails = await getChannelById(Number(params.adminSlug));
+  const { adminSlug } = await params;
+  const channelDetails = await getChannelById(Number(adminSlug));
 
   const handleDelete = async () => {
     "use server";
-    if (Number(params.adminSlug) !== 0) {
-      await deleteChannel(Number(params.adminSlug))
+    if (Number(adminSlug) !== 0) {
+      await deleteChannel(Number(adminSlug))
         .then(() => redirect("/nav/admin/"))
         .then(() =>
           toast("チャンネルは削除されました", {
