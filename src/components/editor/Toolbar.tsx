@@ -7,10 +7,8 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
-  Code,
   FileImage,
   Heading1,
-  Heading2,
   Heading3,
   Italic,
   Link,
@@ -50,7 +48,7 @@ const Toolbar = ({ editor, content, post }: Props) => {
     const youtubeRegex =
       /(?:https?:\/\/)?(?:www\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})(?:\S+)?/;
     if (url !== null) {
-      const match = url.match(youtubeRegex);
+      const match = youtubeRegex.exec(url);
       if (match?.[1]) {
         editor.commands.setYoutubeVideo({ src: url, width: 352, height: 198 });
       }
@@ -70,8 +68,7 @@ const Toolbar = ({ editor, content, post }: Props) => {
     try {
       const file = event.target.files?.[0];
       if (!file) return;
-      const bufferedImage = Buffer.from(await file.arrayBuffer());
-      const fileImage = Buffer.from(bufferedImage);
+      const fileImage = Buffer.from(await file.arrayBuffer());
 
       const uuid = await generateUUID();
       if (file && file.size <= MAX_FILE_SIZE) {
@@ -83,7 +80,7 @@ const Toolbar = ({ editor, content, post }: Props) => {
             .run();
         });
       }
-    } catch (e) {
+    } catch {
       toast.error(
         `ファイルサイズが大きすぎます。ファイルサイズは以下を超えないようにしてください ${MAX_FILE_SIZE / (1024 * 1024)} MB.`,
       );
@@ -104,8 +101,7 @@ const Toolbar = ({ editor, content, post }: Props) => {
 
     // empty
     if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run() ??
-        editor.chain().focus().unsetLink().run();
+      editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
 

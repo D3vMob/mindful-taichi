@@ -7,18 +7,16 @@ import {
 } from "firebase/auth";
 import { auth } from "~/lib/firebase/firebase";
 import { authFetch } from "~/lib/authFetch";
-import { SignInInput, signInSchema } from "~/lib/firebase/authValidations";
+import { type SignInInput, signInSchema } from "~/lib/firebase/authValidations";
 import { z } from "zod";
-import { InsertUser, Users } from "~/server/db/schema";
-
-interface UserData {
-  user: Users;
-}
+import { type InsertUser } from "~/server/db/schema";
 
 export class AuthService {
   private static instance: AuthService;
 
-  private constructor() {}
+  private constructor() {
+    // Singleton: use getInstance().
+  }
 
   public static getInstance(): AuthService {
     if (!AuthService.instance) {
@@ -51,7 +49,6 @@ export class AuthService {
     try {
       await createUserWithEmailAndPassword(auth, email, password).then(
         async (result) => {
-          if (!result.user) result;
           const newData = {
             name: result.user.displayName ?? "",
             surname: "",

@@ -1,7 +1,7 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { withAuth } from "~/server/auth/guard";
 import type { UserRole } from "~/types/auth";
-import { deleteUser, getUserById, updateUser } from "../usersApi";
+import { deleteUser, getUserById, updateUser } from "~/server/api/usersApi";
 
 function handler(
   req: NextApiRequest,

@@ -6,7 +6,7 @@ import { channels } from "~/server/db/schema";
 import { getAllPlaylists } from "~/server/channelsQueries";
 import { createUser, getUserById } from "~/server/usersQueries";
 
-import handler from "./[id]";
+import handler from "~/pages/api/channels/[id]";
 
 type Reply = {
   status: number;

@@ -30,7 +30,7 @@ export async function uploadS3(file: Buffer, uuid: string, type: string) {
       .putObject({
         Bucket: "mtc-images",
         Key: uuid,
-        Body: Buffer.from(file),
+        Body: file,
         ContentType: type,
       })
   } else {

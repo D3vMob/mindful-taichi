@@ -1,4 +1,4 @@
-import { type Permission, UserRole } from "~/types/auth";
+import { type Permission, type UserRole } from "~/types/auth";
 
 // Define role-based permissions
 const rolePermissions: Record<UserRole, Permission[]> = {

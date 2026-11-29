@@ -1,6 +1,6 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { withAuth } from "~/server/auth/guard";
-import { createUser } from "./usersApi";
+import { createUser } from "~/server/api/usersApi";
 
 export default withAuth(
   (req: NextApiRequest, res: NextApiResponse, caller) => {

@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // `next build` compiles test files under src/pages/api into .next; never collect them.
+    // Never collect build output under .next.
     exclude: [...configDefaults.exclude, ".next/**"],
     globalSetup: ["./test/global-setup.ts"],
     setupFiles: ["./test/setup.ts"],

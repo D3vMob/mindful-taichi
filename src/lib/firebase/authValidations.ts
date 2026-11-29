@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { type UserRole } from "~/types/auth";
 
 // Base schemas
 const passwordSchema = z

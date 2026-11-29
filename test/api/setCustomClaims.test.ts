@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import admin, {
   seedFirebaseUser,
   seedIdToken,
-} from "../../../test/firebase-admin-mock";
-import { postAs } from "../../../test/api-request";
-import handler from "./setCustomClaims";
+} from "../firebase-admin-mock";
+import { postAs } from "../api-request";
+import handler from "~/pages/api/setCustomClaims";
 
-vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
+vi.mock("firebase-admin", () => import("../firebase-admin-mock"));
 
 const post = postAs(handler);
 
@@ -52,7 +52,7 @@ describe("POST /api/setCustomClaims", () => {
 
     const target = await admin.auth().getUser("target");
     expect(result.status).toBe(400);
-    expect(result.body).toEqual({ error: expect.any(String) });
+    expect(result.body).toEqual({ error: expect.any(String) as string });
     expect(target.customClaims).toBeUndefined();
   });
 });

@@ -11,7 +11,7 @@ export type GuardedHandler = (
   req: NextApiRequest,
   res: NextApiResponse,
   caller: { uid: string; role: UserRole },
-) => unknown | Promise<unknown>;
+) => unknown;
 
 export function withAuth(
   handler: GuardedHandler,

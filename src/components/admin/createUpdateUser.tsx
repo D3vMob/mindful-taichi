@@ -247,6 +247,7 @@ export const CreateUpdateUser = ({
                       <FormControl>
                         <Select
                           onValueChange={field.onChange}
+                          // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty role must fall back to "user"
                           value={field.value ? field.value : "user"}
                           disabled={isLoading}
                         >

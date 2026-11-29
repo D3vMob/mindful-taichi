@@ -1,5 +1,5 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
-import { getPostByIdAPI } from "../postsApi";
+import { getPostByIdAPI } from "~/server/api/postsApi";
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === "GET") {

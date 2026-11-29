@@ -9,6 +9,7 @@ interface IconProps extends LucideProps {
 const Icon = ({ name, ...props }: IconProps) => {
   const LucideIcon = dynamic(dynamicIconImports[name]);
 
+  // eslint-disable-next-line react-hooks/static-components -- the icon module depends on the `name` prop, so it must be resolved per render
   return <LucideIcon {...props} />;
 };
 

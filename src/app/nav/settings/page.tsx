@@ -1,14 +1,8 @@
-import { auth } from "~/lib/firebase/firebase";
-import { redirect } from "next/navigation";
 import { ProtectedRoute } from "~/components/ProtectedRoute";
 import { DisplayName } from "~/components/settings/displayName";
 import { PersonalImage } from "~/components/settings/personalImage";
 
-import { deleteFirebaseUser } from "~/lib/firebase/firebaseAdmin";
-import { deleteUser } from "~/server/usersQueries";
 import { DeleteCurrentUser } from "~/components/settings/deleteCurrentUser";
-
-// Create the server action
 
 export default function SettingsPage() {
   return (

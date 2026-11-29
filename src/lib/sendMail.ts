@@ -31,7 +31,6 @@ interface CustomTransporter {
 }
 
 // Create a custom transporter and type it with CustomTransporter
-// eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
 const transporter: CustomTransporter = nodemailer.createTransport({
   service: "gmail",
   auth: {

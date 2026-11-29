@@ -9,6 +9,7 @@ import { collectRoleDrift, formatRoleDriftReport } from "./report";
 
 vi.mock("firebase-admin", () => import("../../test/firebase-admin-mock"));
 
+/* eslint-disable @typescript-eslint/unbound-method -- asserting on and re-mocking methods of the mocked firebase-admin auth object */
 describe("role drift report", () => {
   it("reports a User whose Role mirror differs from their Role claim", async () => {
     seedFirebaseUser({
