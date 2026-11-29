@@ -164,6 +164,25 @@ describe("LoginGate", () => {
     expect(cookie()).toBeUndefined();
   });
 
+  it("does not return or write a cookie when a different user signs in after the refresh failed", async () => {
+    getIdToken.mockRejectedValue(new Error("auth/user-token-expired"));
+    useAuth.mockReturnValue(signedIn);
+    const { rerender } = render(<LoginGate next="/nav/admin" />);
+    await waitFor(() => expect(signInForm()).not.toBeNull());
+
+    getIdToken.mockResolvedValue("u2-token");
+    currentUser = { ...makeCurrentUser(), uid: "u2" };
+    useAuth.mockReturnValue({
+      ...signedIn,
+      user: { ...signedIn.user!, uid: "u2" },
+    });
+    rerender(<LoginGate next="/nav/admin" />);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(replace).not.toHaveBeenCalled();
+    expect(cookie()).toBeUndefined();
+  });
+
   describe("when the gate returns to the same next again", () => {
     const returnOnce = async (next: string) => {
       getIdToken.mockResolvedValue("fresh-token");
@@ -186,6 +205,26 @@ describe("LoginGate", () => {
       );
       expect(replace).not.toHaveBeenCalled();
       expect(getIdToken).not.toHaveBeenCalled();
+    });
+
+    it("returns on the first arrival and shows the error on the second when sessionStorage is unavailable", async () => {
+      const unavailable = () => {
+        throw new Error("sessionStorage is unavailable");
+      };
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(unavailable);
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(unavailable);
+
+      await returnOnce("/nav/storage-unavailable");
+      expect(cookie()).toBe("fresh-token");
+
+      getIdToken.mockResolvedValue("fresh-token");
+      render(<LoginGate next="/nav/storage-unavailable" />);
+
+      await waitFor(() => expect(signInForm()).not.toBeNull());
+      expect(screen.getByRole("alert").textContent).toBe(
+        "セッションを確認できませんでした。もう一度サインインしてください。",
+      );
+      expect(replace).not.toHaveBeenCalled();
     });
 
     it("still returns to a different next", async () => {
