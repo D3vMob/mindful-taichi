@@ -13,7 +13,7 @@
  * Every auth method is a vi.fn with working default behaviour; override one with
  * mockRejectedValueOnce / mockResolvedValueOnce when a test needs a failure.
  */
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 export interface FakeUserRecord {
   uid: string;
@@ -33,7 +33,9 @@ let nextUid = 1;
 
 function notFound(): Error {
   return Object.assign(
-    new Error("There is no user record corresponding to the provided identifier."),
+    new Error(
+      "There is no user record corresponding to the provided identifier.",
+    ),
     { code: "auth/user-not-found" },
   );
 }
@@ -50,7 +52,9 @@ function findByEmail(email: string): FakeUserRecord {
   return user;
 }
 
-export function seedFirebaseUser(user: Partial<FakeUserRecord> & { uid: string }) {
+export function seedFirebaseUser(
+  user: Partial<FakeUserRecord> & { uid: string },
+) {
   const record: FakeUserRecord = {
     disabled: false,
     emailVerified: false,
@@ -65,8 +69,9 @@ export function seedIdToken(token: string, decoded: Record<string, unknown>) {
   tokens.set(token, decoded);
 }
 
-const auth = {
-  verifyIdToken: vi.fn(async (token: string) => {
+// Default behaviour of each fake, re-applied on every reset.
+const defaults = {
+  verifyIdToken: async (token: string) => {
     const decoded = tokens.get(token);
     if (!decoded) {
       throw Object.assign(new Error("Decoding Firebase ID token failed."), {
@@ -74,39 +79,49 @@ const auth = {
       });
     }
     return decoded;
-  }),
-  createUser: vi.fn(
-    async (props: Partial<FakeUserRecord> & { email?: string }) => {
-      const uid = props.uid ?? `fake-uid-${nextUid++}`;
-      return seedFirebaseUser({ ...props, uid });
-    },
-  ),
-  deleteUser: vi.fn(async (uid: string) => {
+  },
+  createUser: async (props: Partial<FakeUserRecord> & { email?: string }) => {
+    const uid = props.uid ?? `fake-uid-${nextUid++}`;
+    return seedFirebaseUser({ ...props, uid });
+  },
+  deleteUser: async (uid: string) => {
     requireUser(uid);
     users.delete(uid);
-  }),
-  getUser: vi.fn(async (uid: string) => requireUser(uid)),
-  listUsers: vi.fn(async () => ({
+  },
+  getUser: async (uid: string) => requireUser(uid),
+  listUsers: async () => ({
     users: [...users.values()],
     pageToken: undefined,
-  })),
-  setCustomUserClaims: vi.fn(
-    async (uid: string, claims: Record<string, unknown> | null) => {
-      requireUser(uid).customClaims = claims ?? undefined;
-    },
-  ),
-  revokeRefreshTokens: vi.fn(async (uid: string) => {
-    requireUser(uid).tokensValidAfterTime = new Date().toUTCString();
   }),
-  generatePasswordResetLink: vi.fn(async (email: string) => {
+  setCustomUserClaims: async (
+    uid: string,
+    claims: Record<string, unknown> | null,
+  ) => {
+    requireUser(uid).customClaims = claims ?? undefined;
+  },
+  revokeRefreshTokens: async (uid: string) => {
+    requireUser(uid).tokensValidAfterTime = new Date().toUTCString();
+  },
+  generatePasswordResetLink: async (email: string) => {
     findByEmail(email);
     return `https://fake-auth.test/reset?email=${encodeURIComponent(email)}`;
-  }),
-  generateEmailVerificationLink: vi.fn(async (email: string) => {
+  },
+  generateEmailVerificationLink: async (email: string) => {
     findByEmail(email);
     return `https://fake-auth.test/verify?email=${encodeURIComponent(email)}`;
-  }),
+  },
 };
+
+type Defaults = typeof defaults;
+const auth = Object.fromEntries(
+  Object.entries(defaults).map(([name, impl]) => [name, vi.fn(impl)]),
+) as { [K in keyof Defaults]: Mock<Defaults[K]> };
+
+function resetFake(name: keyof Defaults) {
+  const fake = auth[name] as Mock;
+  fake.mockReset();
+  fake.mockImplementation(defaults[name]);
+}
 
 const app = { auth: () => auth };
 
@@ -126,7 +141,9 @@ export function resetFirebaseAdminMock() {
   users = new Map();
   tokens = new Map();
   nextUid = 1;
-  for (const fn of Object.values(auth)) fn.mockClear();
+  for (const name of Object.keys(defaults) as (keyof Defaults)[]) {
+    resetFake(name);
+  }
   admin.initializeApp.mockClear();
   admin.credential.cert.mockClear();
 }

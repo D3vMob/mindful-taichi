@@ -33,7 +33,7 @@ start_proxy() {
     --add-host host.docker.internal:host-gateway \
     -e PG_CONNECTION_STRING="postgres://postgres:$PROXY_DB_PASSWORD@host.docker.internal:$PROXY_DB_PORT/mindful-taichi" \
     -p 4444:4444 \
-    ghcr.io/timowilhelm/local-neon-http-proxy:main && echo "Neon HTTP proxy container '$PROXY_CONTAINER_NAME' started"
+    ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a && echo "Neon HTTP proxy container '$PROXY_CONTAINER_NAME' started"
 }
 
 if ! [ -x "$(command -v docker)" ]; then

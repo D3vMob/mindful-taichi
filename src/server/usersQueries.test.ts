@@ -9,7 +9,11 @@ import {
   updateUser,
 } from "./usersQueries";
 
-const makeUser = (uuid: string, email: string) => ({
+const makeUser = (
+  uuid: string,
+  email: string,
+  overrides: Partial<{ name: string; surname: string; createdAt: Date }> = {},
+) => ({
   name: `Name ${uuid}`,
   surname: "Tester",
   role: "student",
@@ -20,22 +24,17 @@ const makeUser = (uuid: string, email: string) => ({
   section: "morning",
   createdAt: new Date("2024-01-01T00:00:00Z"),
   updatedAt: null,
+  ...overrides,
 });
 
 describe("users queries", () => {
   it("a created user can be read back by uuid", async () => {
-    await createUser({
-      name: "Ada",
-      surname: "Lovelace",
-      role: "student",
-      uuid: "firebase-uid-123",
-      active: true,
-      fav: [],
-      email: "ada@example.com",
-      section: "morning",
-      createdAt: new Date("2024-01-01T00:00:00Z"),
-      updatedAt: null,
-    });
+    await createUser(
+      makeUser("firebase-uid-123", "ada@example.com", {
+        name: "Ada",
+        surname: "Lovelace",
+      }),
+    );
 
     const user = await getUserById("firebase-uid-123");
 
@@ -51,17 +50,21 @@ describe("users queries", () => {
   });
 
   it("lists only the current users, oldest first", async () => {
-    const base = {
-      surname: "Tester",
-      role: "student",
-      active: true,
-      fav: [],
-      section: "morning",
-      updatedAt: null,
-    };
-    await createUser({ ...base, name: "Second", uuid: "uid-2", email: "2@example.com", createdAt: new Date("2024-02-01T00:00:00Z") });
-    await createUser({ ...base, name: "Third", uuid: "uid-3", email: "3@example.com", createdAt: new Date("2024-03-01T00:00:00Z") });
-    await createUser({ ...base, name: "First", uuid: "uid-1", email: "1@example.com", createdAt: new Date("2024-01-01T00:00:00Z") });
+    await createUser(
+      makeUser("uid-2", "2@example.com", {
+        createdAt: new Date("2024-02-01T00:00:00Z"),
+      }),
+    );
+    await createUser(
+      makeUser("uid-3", "3@example.com", {
+        createdAt: new Date("2024-03-01T00:00:00Z"),
+      }),
+    );
+    await createUser(
+      makeUser("uid-1", "1@example.com", {
+        createdAt: new Date("2024-01-01T00:00:00Z"),
+      }),
+    );
 
     const users = await getAllUsers();
 
