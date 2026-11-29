@@ -1,35 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NextApiRequest, NextApiResponse } from "next";
 
 import admin, {
   seedFirebaseUser,
   seedIdToken,
 } from "../../../test/firebase-admin-mock";
+import { postAs } from "../../../test/api-request";
 import { getUserById } from "~/server/usersQueries";
 import handler from "./createUserFirebase";
 
 vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
 
-async function post(token: string, body: unknown) {
-  const result: { status?: number; body?: unknown } = {};
-  const res = {
-    status(code: number) {
-      result.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      result.body = payload;
-      return res;
-    },
-  } as unknown as NextApiResponse;
-  const req = {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-    body,
-  } as unknown as NextApiRequest;
-  await handler(req, res);
-  return result;
-}
+const post = postAs(handler);
 
 describe("POST /api/createUserFirebase", () => {
   it("answers 403 to a Participant and creates no Auth account", async () => {
@@ -104,7 +85,9 @@ describe("POST /api/createUserFirebase", () => {
       accounts: listed.users,
     }).toEqual({
       status: 500,
-      error: expect.stringMatching(/^Failed to create user: .*value too long/i),
+      error: expect.stringMatching(
+        /^Failed to create user: .*value too long/i,
+      ) as string,
       accounts: [],
     });
   });
@@ -127,7 +110,7 @@ describe("POST /api/createUserFirebase", () => {
       record: record ?? null,
     }).toEqual({
       status: 409,
-      error: expect.stringMatching(/already in use/i),
+      error: expect.stringMatching(/already in use/i) as string,
       survivorEmail: "taken@example.com",
       record: null,
     });

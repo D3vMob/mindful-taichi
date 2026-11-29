@@ -1,38 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NextApiRequest, NextApiResponse } from "next";
 
 import { seedIdToken } from "../../../test/firebase-admin-mock";
+import { postAs } from "../../../test/api-request";
 import { getUserById } from "~/server/usersQueries";
 import handler from "./users";
 
 vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
 
-async function post(token: string, body: unknown) {
-  const result: { status?: number; body?: unknown } = {};
-  const res = {
-    status(code: number) {
-      result.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      result.body = payload;
-      return res;
-    },
-    setHeader() {
-      return res;
-    },
-    end() {
-      return res;
-    },
-  } as unknown as NextApiResponse;
-  const req = {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-    body,
-  } as unknown as NextApiRequest;
-  await handler(req, res);
-  return result;
-}
+const post = postAs(handler);
 
 describe("POST /api/users", () => {
   it("lets a Participant create their own User record with the role forced to user", async () => {
