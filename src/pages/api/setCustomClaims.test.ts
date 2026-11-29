@@ -1,34 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import type { NextApiRequest, NextApiResponse } from "next";
 
 import admin, {
   seedFirebaseUser,
   seedIdToken,
 } from "../../../test/firebase-admin-mock";
+import { postAs } from "../../../test/api-request";
 import handler from "./setCustomClaims";
 
 vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
 
-async function post(token: string, body: unknown) {
-  const result: { status?: number; body?: unknown } = {};
-  const res = {
-    status(code: number) {
-      result.status = code;
-      return res;
-    },
-    json(payload: unknown) {
-      result.body = payload;
-      return res;
-    },
-  } as unknown as NextApiResponse;
-  const req = {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-    body,
-  } as unknown as NextApiRequest;
-  await handler(req, res);
-  return result;
-}
+const post = postAs(handler);
 
 describe("POST /api/setCustomClaims", () => {
   it("answers 403 to a Participant and leaves the target's claims unchanged", async () => {

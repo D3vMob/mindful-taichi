@@ -6,6 +6,7 @@ import {
   type UserCredential,
 } from "firebase/auth";
 import { auth } from "~/lib/firebase/firebase";
+import { authFetch } from "~/lib/authFetch";
 import { SignInInput, signInSchema } from "~/lib/firebase/authValidations";
 import { z } from "zod";
 import { InsertUser, Users } from "~/server/db/schema";
@@ -60,18 +61,13 @@ export class AuthService {
             role: "user",
           } as InsertUser;
 
-          const response = await fetch(`/api/users`, {
+          await authFetch(`/api/users`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
             },
             body: JSON.stringify(newData),
           });
-
-          if (!response.ok) {
-            console.error(`Failed to create user: ${response.statusText}`);
-            throw new Error(`Failed to create user: ${response.statusText}`);
-          }
         },
       );
     } catch (error) {

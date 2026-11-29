@@ -2,7 +2,6 @@ import { type User } from "firebase/auth";
 import { updateProfile } from "firebase/auth";
 import { authFetch } from "~/lib/authFetch";
 import type { UserRole } from "~/types/auth";
-import { type UserRecord } from "node_modules/firebase-admin/lib/auth/user-record";
 
 export const updateUserPhoto = async (user: User, url: string) => {
   try {
@@ -26,9 +25,15 @@ export const updateUserName = async (user: User, name: string) => {
 
 // client-side function to request setting custom claims
 export type Result = {
-  user: { reset: string; verify: string; user: UserRecord };
-  message: string;
-  error: string;
+  user: { uid: string; reset: string; verify: string };
+};
+
+export type CreateUserInput = {
+  email: string;
+  name?: string;
+  surname?: string;
+  section?: string;
+  role: UserRole;
 };
 
 export async function handleCustomClaim(
@@ -44,19 +49,15 @@ export async function handleCustomClaim(
   });
 }
 
-export async function handleCreateUserFirebase(email: string) {
-  const response = await fetch("/api/createUserFirebase", {
+export async function handleCreateUserFirebase(
+  input: CreateUserInput,
+): Promise<Result> {
+  const response = await authFetch("/api/createUserFirebase", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify(input),
   });
-
-  const result = (await response.json()) as Result;
-  if (response.ok) {
-    return result; // Handle success
-  } else {
-    console.error(result.error); // Handle error
-  }
+  return (await response.json()) as Result;
 }
