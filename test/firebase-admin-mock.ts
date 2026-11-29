@@ -81,6 +81,15 @@ const defaults = {
     return decoded;
   },
   createUser: async (props: Partial<FakeUserRecord> & { email?: string }) => {
+    if (
+      props.email &&
+      [...users.values()].some((u) => u.email === props.email)
+    ) {
+      throw Object.assign(
+        new Error("The email address is already in use by another account."),
+        { code: "auth/email-already-exists" },
+      );
+    }
     const uid = props.uid ?? `fake-uid-${nextUid++}`;
     return seedFirebaseUser({ ...props, uid });
   },
