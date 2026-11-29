@@ -90,5 +90,8 @@
   "ct3aMetadata": {
     "initVersion": "7.36.2"
   },
+  "engines": {
+    "node": "26.x"
+  },
   "packageManager": "pnpm@9.7.0"
 }
