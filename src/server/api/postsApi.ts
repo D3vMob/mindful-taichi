@@ -38,9 +38,8 @@ export const getPostByIdAPI = async (
 
     res.status(200).json({ message: "Post fetched successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to fetch post: ${errorReason(error)}` });
+    console.error("Failed to fetch post:", errorReason(error));
+    res.status(500).json({ error: "Failed to fetch post" });
   }
 };
 
@@ -65,9 +64,8 @@ export async function createPostAPI(
       .returning();
     res.status(200).json({ message: "Post created successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to create post: ${errorReason(error)}` });
+    console.error("Failed to create post:", errorReason(error));
+    res.status(500).json({ error: "Failed to create post" });
   }
 }
 
@@ -90,9 +88,8 @@ export async function updatePost(req: NextApiRequest, res: NextApiResponse) {
       .returning();
     res.status(200).json({ message: "Post updated successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to update post: ${errorReason(error)}` });
+    console.error("Failed to update post:", errorReason(error));
+    res.status(500).json({ error: "Failed to update post" });
   }
 }
 
@@ -116,8 +113,7 @@ export async function deletePost(req: NextApiRequest, res: NextApiResponse) {
 
     res.status(200).json({ message: "Post deleted successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to delete post: ${errorReason(error)}` });
+    console.error("Failed to delete post:", errorReason(error));
+    res.status(500).json({ error: "Failed to delete post" });
   }
 }

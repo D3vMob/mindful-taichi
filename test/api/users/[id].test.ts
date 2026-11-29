@@ -399,4 +399,28 @@ describe("users/[id] api route", () => {
       revoked: false,
     });
   });
+
+  it("answers 409 when an Admin changes a User's email to one another User already has", async () => {
+    await seedUser("p1");
+    await seedUser("other");
+    seedFirebaseUser({ uid: "a1" });
+    seedIdToken("a-token", { uid: "a1", role: "admin" });
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const reply = await call("PUT", "p1", "a-token", {
+      email: "other@example.com",
+    });
+
+    logged.mockRestore();
+    expect({
+      reply: { status: reply.status, body: reply.body },
+      email: (await getUserById("p1"))?.email,
+    }).toEqual({
+      reply: {
+        status: 409,
+        body: { error: "A User with this email or account already exists" },
+      },
+      email: "p1@example.com",
+    });
+  });
 });

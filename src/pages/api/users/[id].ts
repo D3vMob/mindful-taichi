@@ -1,12 +1,11 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
-import { withAuth } from "~/server/auth/guard";
-import type { UserRole } from "~/types/auth";
+import { type Caller, withAuth } from "~/server/auth/guard";
 import { deleteUser, getUserById, updateUser } from "~/server/api/usersApi";
 
 function handler(
   req: NextApiRequest,
   res: NextApiResponse,
-  caller: { uid: string; role: UserRole },
+  caller: Caller,
 ) {
   if (caller.role !== "admin" && caller.uid !== req.query.id) {
     return res.status(403).json({ error: "Forbidden" });

@@ -17,9 +17,7 @@ const bodySchema = z.object({
   role: z.enum(["admin", "user"]),
 });
 
-function failure(error: unknown) {
-  return { error: `Failed to create user: ${errorReason(error)}` };
-}
+const FAILURE = { error: "Failed to create user" };
 
 function isEmailTaken(error: unknown): error is Error {
   return (
@@ -46,8 +44,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (isEmailTaken(error)) {
       return res.status(409).json({ error: error.message });
     }
-    console.error("Error creating Auth account: ", error);
-    return res.status(500).json(failure(error));
+    console.error("Error creating Auth account:", errorReason(error));
+    return res.status(500).json(FAILURE);
   }
 
   const { uid } = created.user;
@@ -64,9 +62,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   } catch (error) {
     // No transaction spans Firebase and Postgres: remove the Auth account so
     // it never exists without its User record.
-    console.error("Error creating User record, removing Auth account: ", error);
-    await discardAuthAccount(uid, error);
-    return res.status(500).json(failure(error));
+    console.error(
+      "Error creating User record, removing Auth account:",
+      errorReason(error),
+    );
+    await discardAuthAccount(uid, errorReason(error));
+    return res.status(500).json(FAILURE);
   }
 
   return res

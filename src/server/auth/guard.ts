@@ -7,10 +7,13 @@ import type { UserRole } from "~/types/auth";
 
 export { resolveRole };
 
+/** The verified identity behind a guarded request. */
+export type Caller = { uid: string; role: UserRole; email?: string };
+
 export type GuardedHandler = (
   req: NextApiRequest,
   res: NextApiResponse,
-  caller: { uid: string; role: UserRole },
+  caller: Caller,
 ) => unknown;
 
 export function withAuth(
@@ -23,9 +26,9 @@ export function withAuth(
       return res.status(401).json({ error: "Missing or invalid ID token" });
     }
 
-    let decoded: { uid: string; role?: unknown };
+    let decoded: { uid: string; role?: unknown; email?: string };
     try {
-      decoded = await getAdminAuth().verifyIdToken(match[1]);
+      decoded = await getAdminAuth().verifyIdToken(match[1], true);
     } catch {
       return res.status(401).json({ error: "Missing or invalid ID token" });
     }
@@ -35,6 +38,6 @@ export function withAuth(
       return res.status(403).json({ error: "Forbidden" });
     }
 
-    await handler(req, res, { uid: decoded.uid, role });
+    await handler(req, res, { uid: decoded.uid, role, email: decoded.email });
   };
 }

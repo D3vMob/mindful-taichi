@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { NextApiRequest, NextApiResponse } from "next";
 
-import { seedIdToken } from "../../../test/firebase-admin-mock";
+import { revokeIdToken, seedIdToken } from "../../../test/firebase-admin-mock";
 import { withAuth } from "./guard";
 
 vi.mock(
@@ -57,6 +57,20 @@ describe("withAuth", () => {
 
     expect(result.status).toBe(401);
     expect(result.body).toEqual({ error: expect.any(String) as string });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 when the bearer token has been revoked", async () => {
+    seedIdToken("a2-token", { uid: "a2", role: "admin" });
+    revokeIdToken("a2-token");
+    const handler = vi.fn();
+
+    const result = await call(
+      withAuth(handler, { role: "admin" }),
+      "Bearer a2-token",
+    );
+
+    expect(result.status).toBe(401);
     expect(handler).not.toHaveBeenCalled();
   });
 

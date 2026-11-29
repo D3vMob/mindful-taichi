@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 
 import { getAuth, seedFirebaseUser, seedIdToken } from "../firebase-admin-mock";
@@ -67,8 +68,11 @@ describe("POST /api/createUserFirebase", () => {
     });
   });
 
-  it("deletes the Auth account and reports the cause when the User record cannot be stored", async () => {
+  it("deletes the Auth account and reports a fixed message when the User record cannot be stored", async () => {
     seedIdToken("a2-token", { uid: "a2", role: "admin" });
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     const tooLongEmail = `${"a".repeat(250)}@example.com`;
 
     const result = await post("a2-token", {
@@ -77,20 +81,22 @@ describe("POST /api/createUserFirebase", () => {
     });
 
     const listed = await getAuth().listUsers();
+    const logged = inspect(errorSpy.mock.calls, { depth: 6 });
+    errorSpy.mockRestore();
     expect({
       status: result.status,
       error: (result.body as { error: string }).error,
       accounts: listed.users,
+      leaked: /params:|Failed query|aaaaaaaaaa/.test(logged),
     }).toEqual({
       status: 500,
-      error: expect.stringMatching(
-        /^Failed to create user: .*value too long/i,
-      ) as string,
+      error: "Failed to create user",
       accounts: [],
+      leaked: false,
     });
   });
 
-  it("deletes the Auth account and reports the cause when the password-reset link cannot be generated", async () => {
+  it("deletes the Auth account and reports a fixed message when the password-reset link cannot be generated", async () => {
     seedIdToken("a5-token", { uid: "a5", role: "admin" });
     getAuth().generatePasswordResetLink.mockRejectedValueOnce(
       new Error("reset link quota exceeded"),
@@ -108,14 +114,12 @@ describe("POST /api/createUserFirebase", () => {
       accounts: listed.users,
     }).toEqual({
       status: 500,
-      error: expect.stringMatching(
-        /^Failed to create user: reset link quota exceeded/,
-      ) as string,
+      error: "Failed to create user",
       accounts: [],
     });
   });
 
-  it("still reports the cause and logs the orphaned Auth account when it cannot be deleted after the User record fails", async () => {
+  it("still reports a fixed message and logs the orphaned Auth account when it cannot be deleted after the User record fails", async () => {
     seedIdToken("a6-token", { uid: "a6", role: "admin" });
     const errorSpy = vi
       .spyOn(console, "error")
@@ -138,16 +142,14 @@ describe("POST /api/createUserFirebase", () => {
       logged,
     }).toEqual({
       status: 500,
-      error: expect.stringMatching(
-        /^Failed to create user: .*value too long/i,
-      ) as string,
+      error: "Failed to create user",
       logged: expect.stringMatching(
         new RegExp(`Orphaned Auth account.*${orphan?.uid}`),
       ) as string,
     });
   });
 
-  it("still reports the link failure and logs the orphaned Auth account when it cannot be deleted", async () => {
+  it("still reports a fixed message and logs the orphaned Auth account when it cannot be deleted", async () => {
     seedIdToken("a7-token", { uid: "a7", role: "admin" });
     const errorSpy = vi
       .spyOn(console, "error")
@@ -173,9 +175,7 @@ describe("POST /api/createUserFirebase", () => {
       logged,
     }).toEqual({
       status: 500,
-      error: expect.stringMatching(
-        /^Failed to create user: reset link quota exceeded/,
-      ) as string,
+      error: "Failed to create user",
       logged: expect.stringMatching(
         new RegExp(`Orphaned Auth account.*${orphan?.uid}`),
       ) as string,

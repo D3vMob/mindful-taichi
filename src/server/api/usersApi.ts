@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "~/server/db";
-import { errorReason } from "~/server/db/error-reason";
+import { errorReason, isUniqueViolation } from "~/server/db/error-reason";
 
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
@@ -14,8 +14,10 @@ import {
 } from "~/lib/firebase/firebaseAdmin";
 import { resolveRole } from "~/lib/roles";
 import type { UserRole } from "~/types/auth";
+import type { Caller } from "~/server/auth/guard";
 
-type Caller = { uid: string; role: UserRole };
+const ALREADY_EXISTS = "A User with this email or account already exists";
+
 
 const PARTICIPANT_EDITABLE = new Set(["fav", "name", "surname"]);
 
@@ -45,19 +47,25 @@ export const createUser = async (
   const {
     name,
     surname,
-    email,
+    email: bodyEmail,
     section,
     uuid,
     role: bodyRole,
   } = req.body as Users;
-  const role = caller.role === "admin" ? bodyRole : "user";
+  const isAdmin = caller.role === "admin";
+  const role = isAdmin ? bodyRole : "user";
+  const email = isAdmin ? bodyEmail : caller.email;
+
+  if (!isAdmin && uuid && uuid !== caller.uid) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+
+  if (!isAdmin && !email) {
+    return res.status(400).json({ error: "Your account has no email address" });
+  }
 
   if (!email || !uuid || !role) {
     return res.status(400).json({ error: "All fields are required" });
-  }
-
-  if (caller.role !== "admin" && uuid !== caller.uid) {
-    return res.status(403).json({ error: "Forbidden" });
   }
 
   try {
@@ -74,9 +82,11 @@ export const createUser = async (
       .returning();
     res.status(200).json({ message: "User created successfully", result });
   } catch (error) {
-    res
-      .status(500)
-      .json({ error: `Failed to create user: ${errorReason(error)}` });
+    if (isUniqueViolation(error)) {
+      return res.status(409).json({ error: ALREADY_EXISTS });
+    }
+    console.error("Failed to create user:", errorReason(error));
+    res.status(500).json({ error: "Failed to create user" });
   }
 };
 
@@ -85,7 +95,7 @@ export const getUsers = async (req: NextApiRequest, res: NextApiResponse) => {
     const users = await db.query.users.findMany();
     res.status(200).json({ users });
   } catch (error) {
-    console.error("Error fetching users:", error);
+    console.error("Error fetching users:", errorReason(error));
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
@@ -111,7 +121,7 @@ export const getUserById = async (
 
     res.status(200).json({ user });
   } catch (error) {
-    console.error("Error fetching user by ID:", error);
+    console.error("Error fetching user by ID:", errorReason(error));
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
@@ -176,7 +186,10 @@ export const updateUser = async (
       .status(200)
       .json({ message: "User favorite updated successfully", result });
   } catch (error) {
-    console.error("Error updating user favorite:", error);
+    if (isUniqueViolation(error)) {
+      return res.status(409).json({ error: ALREADY_EXISTS });
+    }
+    console.error("Error updating user favorite:", errorReason(error));
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
@@ -212,9 +225,7 @@ export const deleteUser = async (
 
     return res.status(200).json({ message: "User deleted successfully" });
   } catch (error) {
-    console.error("Error deleting user:", error);
-    return res.status(500).json({
-      error: `Failed to delete user: ${errorReason(error)}`,
-    });
+    console.error("Error deleting user:", errorReason(error));
+    return res.status(500).json({ error: "Failed to delete user" });
   }
 };

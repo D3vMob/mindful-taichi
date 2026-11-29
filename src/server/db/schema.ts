@@ -8,6 +8,7 @@ import {
   pgTableCreator,
   serial,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -46,6 +47,8 @@ export const users = createTable(
   (example) => [
     index("name_idex").on(example.name),
     index("surname_idex").on(example.surname),
+    uniqueIndex("users_uuid_unique").on(example.uuid),
+    uniqueIndex("users_email_unique").on(example.email),
   ],
 );
 

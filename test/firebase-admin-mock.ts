@@ -32,6 +32,7 @@ export interface FakeUserRecord {
 
 let users = new Map<string, FakeUserRecord>();
 let tokens = new Map<string, Record<string, unknown>>();
+let revokedTokens = new Set<string>();
 let nextUid = 1;
 
 function notFound(): Error {
@@ -72,13 +73,23 @@ export function seedIdToken(token: string, decoded: Record<string, unknown>) {
   tokens.set(token, decoded);
 }
 
+/** Marks a seeded token as revoked; verifyIdToken rejects it only when checkRevoked is true. */
+export function revokeIdToken(token: string) {
+  revokedTokens.add(token);
+}
+
 // Default behaviour of each fake, re-applied on every reset.
 const defaults = {
-  verifyIdToken: async (token: string) => {
+  verifyIdToken: async (token: string, checkRevoked?: boolean) => {
     const decoded = tokens.get(token);
     if (!decoded) {
       throw Object.assign(new Error("Decoding Firebase ID token failed."), {
         code: "auth/argument-error",
+      });
+    }
+    if (checkRevoked && revokedTokens.has(token)) {
+      throw Object.assign(new Error("The Firebase ID token has been revoked."), {
+        code: "auth/id-token-revoked",
       });
     }
     return decoded;
@@ -150,6 +161,7 @@ export const getAuth = () => auth;
 export function resetFirebaseAdminMock() {
   users = new Map();
   tokens = new Map();
+  revokedTokens = new Set();
   nextUid = 1;
   for (const name of Object.keys(defaults) as (keyof Defaults)[]) {
     resetFake(name);
