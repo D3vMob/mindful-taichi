@@ -22,7 +22,7 @@ import {
 } from "~/components/ui/select";
 import { Badge } from "~/components/ui/badge";
 import { Loader2Icon, X } from "lucide-react";
-import { type InsertUser, type Channels, type Users } from "~/server/db/schema";
+import { type Channels, type Users } from "~/server/db/schema";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import {
@@ -154,45 +154,40 @@ export const CreateUpdateUser = ({
       }
     } else {
       try {
-        if (!data.email) return;
-        await handleCreateUserFirebase(data.email).then(async (userData) => {
-          if (!userData) return;
-          const newData = {
-            ...data,
-            uuid: userData.user.user.uid ?? "",
-          } as InsertUser;
-          const result = await fetch(`/api/users`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(newData),
-          });
-          if (!result.ok) {
-            throw new Error("Failed to create user");
-          }
+        if (!data.email) {
+          setIsLoading(false);
+          return;
+        }
+        const userData = await handleCreateUserFirebase({
+          email: data.email,
+          name: data.name,
+          surname: data.surname,
+          section: data.section,
+          role: data.role === "admin" ? "admin" : "user",
+        });
 
-          toast("ユーザーの作成に成功しました", {
-            description: new Date().toLocaleString(),
-          });
-          void sendMail({
-            sendTo: data.email,
-            subject: "アカウント設定 / Account settings",
-            text: "",
-            html: `<p>まず、メールアドレスの確認を行いますので、以下のリンクをクリックしてください。</p> 
+        toast("ユーザーの作成に成功しました", {
+          description: new Date().toLocaleString(),
+        });
+        void sendMail({
+          sendTo: data.email,
+          subject: "アカウント設定 / Account settings",
+          text: "",
+          html: `<p>まず、メールアドレスの確認を行いますので、以下のリンクをクリックしてください。</p> 
             <p>Please verify your account by clicking on the following link</p> 
             <p><a href="${userData.user.verify}">メールアドレスを確認する / Verify Email</a></p>
             <p>次に、下のリンクをクリックして、ログインするためのパスワードを作成してください。</p> 
             <p>And please generate a NEW password in 
             order to login, by clicking on the following link </p>
             <p><a href="${userData.user.reset}">パスワードを作成してください / Reset Password</a></p>`,
-          });
         });
-        await refreshUsers().then(() => {
-          router.push("/nav/admin");
-        });
+        await refreshUsers();
+        router.push("/nav/admin");
       } catch (error) {
-        toast("ユーザー作成エラー");
+        toast.error(
+          error instanceof Error ? error.message : "ユーザー作成エラー",
+        );
+        setIsLoading(false);
       }
     }
   };
