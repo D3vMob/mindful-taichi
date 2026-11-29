@@ -11,7 +11,7 @@ export interface RoleMismatch {
 export interface RoleDriftReport {
   roleMismatches: RoleMismatch[];
   authWithoutRecord: { uid: string; email: string | null }[];
-  recordsWithoutAuth: { uuid: string; email: string | null }[];
+  recordsWithoutAuth: { uuid: string | null; email: string | null }[];
 }
 
 interface AuthLike {
@@ -52,7 +52,12 @@ export async function collectRoleDrift({
   const rows = await db
     .select({ uuid: users.uuid, email: users.email, role: users.role })
     .from(users);
-  const mirrors = new Map(rows.map((row) => [row.uuid, row.role]));
+  // users.uuid is neither unique nor required: keep every row per Auth uid.
+  const mirrors = new Map<string, (string | null)[]>();
+  for (const row of rows) {
+    if (row.uuid === null) continue;
+    mirrors.set(row.uuid, [...(mirrors.get(row.uuid) ?? []), row.role]);
+  }
 
   const authUids = new Set<string>();
   const roleMismatches: RoleMismatch[] = [];
@@ -73,21 +78,22 @@ export async function collectRoleDrift({
       });
       continue;
     }
-    const mirror = mirrors.get(account.uid) ?? null;
     const claimRole = resolveRole(account.customClaims);
-    if (mirror !== claimRole) {
-      roleMismatches.push({
-        uid: account.uid,
-        email: account.email ?? null,
-        mirror,
-        claimRole,
-      });
+    for (const mirror of mirrors.get(account.uid) ?? []) {
+      if (mirror !== claimRole) {
+        roleMismatches.push({
+          uid: account.uid,
+          email: account.email ?? null,
+          mirror,
+          claimRole,
+        });
+      }
     }
   }
 
   const recordsWithoutAuth: RoleDriftReport["recordsWithoutAuth"] = [];
   for (const row of rows) {
-    if (row.uuid !== null && !authUids.has(row.uuid)) {
+    if (row.uuid === null || !authUids.has(row.uuid)) {
       recordsWithoutAuth.push({ uuid: row.uuid, email: row.email });
     }
   }
@@ -106,7 +112,7 @@ export function formatRoleDriftReport(report: RoleDriftReport): string {
     (a) => `  ${a.uid}  ${a.email ?? "(none)"}`,
   );
   const recordLines = report.recordsWithoutAuth.map(
-    (r) => `  ${r.uuid}  ${r.email ?? "(none)"}`,
+    (r) => `  ${r.uuid ?? "(none)"}  ${r.email ?? "(none)"}`,
   );
   return [
     `Role mirror differs from Role claim (${mismatchLines.length})`,

@@ -91,6 +91,42 @@ describe("role drift report", () => {
     ]);
   });
 
+  it("lists a User record with no uuid as having no Auth account", async () => {
+    await db
+      .insert(users)
+      .values([{ uuid: null, email: "no-uuid@example.com", role: "user" }]);
+
+    const report = await collectRoleDrift({ db, auth: admin.auth() });
+
+    expect(report.recordsWithoutAuth).toEqual([
+      { uuid: null, email: "no-uuid@example.com" },
+    ]);
+  });
+
+  it("compares every User record that points at the same Auth account", async () => {
+    seedFirebaseUser({
+      uid: "uid-duplicated",
+      email: "dup@example.com",
+      customClaims: { role: "admin" },
+    });
+    await db.insert(users).values([
+      { uuid: "uid-duplicated", email: "dup@example.com", role: "user" },
+      { uuid: "uid-duplicated", email: "dup@example.com", role: "admin" },
+    ]);
+
+    const report = await collectRoleDrift({ db, auth: admin.auth() });
+
+    expect(report.roleMismatches).toEqual([
+      {
+        uid: "uid-duplicated",
+        email: "dup@example.com",
+        mirror: "user",
+        claimRole: "admin",
+      },
+    ]);
+    expect(report.authWithoutRecord).toEqual([]);
+  });
+
   it("reads every page of Auth accounts", async () => {
     await db
       .insert(users)
@@ -164,7 +200,10 @@ describe("role drift report", () => {
         },
       ],
       authWithoutRecord: [{ uid: "uid-3", email: "three@example.com" }],
-      recordsWithoutAuth: [{ uuid: "uuid-4", email: "four@example.com" }],
+      recordsWithoutAuth: [
+        { uuid: "uuid-4", email: "four@example.com" },
+        { uuid: null, email: "five@example.com" },
+      ],
     });
 
     expect(text).toBe(
@@ -176,8 +215,9 @@ describe("role drift report", () => {
         "Auth accounts with no User record (1)",
         "  uid-3  three@example.com",
         "",
-        "User records with no Auth account (1)",
+        "User records with no Auth account (2)",
         "  uuid-4  four@example.com",
+        "  (none)  five@example.com",
         "",
       ].join("\n"),
     );
