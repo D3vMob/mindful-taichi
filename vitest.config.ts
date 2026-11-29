@@ -1,7 +1,9 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
-import { TEST_DATABASE_APP_URL } from "./test/test-database";
+import { resolveTestStack } from "./test/test-database";
+
+const stack = resolveTestStack();
 
 export default defineConfig({
   resolve: {
@@ -16,7 +18,8 @@ export default defineConfig({
     setupFiles: ["./test/setup.ts"],
     fileParallelism: false,
     env: {
-      POSTGRES_URL: TEST_DATABASE_APP_URL,
+      POSTGRES_URL: stack.appUrl,
+      NEON_LOCAL_PROXY_PORT: String(stack.proxyPort),
       SKIP_ENV_VALIDATION: "1",
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: "test-project",
       FIREBASE_ADMIN_SDK_PRIVATE_KEY: "test-private-key",

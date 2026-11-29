@@ -1,4 +1,4 @@
-name: mindful-taichi-test
+name: ${TEST_STACK_NAME:-mindful-taichi-test}
 
 services:
   postgres:
@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: mindful-taichi
     ports:
-      - "54329:5432"
+      - "${TEST_POSTGRES_PORT:-54329}:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     environment:
       PG_CONNECTION_STRING: postgres://postgres:postgres@postgres:5432/mindful-taichi
     ports:
-      - "4444:4444"
+      - "${TEST_NEON_PROXY_PORT:-4445}:4444"
     depends_on:
       postgres:
         condition: service_healthy

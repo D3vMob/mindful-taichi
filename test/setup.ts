@@ -2,11 +2,11 @@ import postgres from "postgres";
 import { beforeEach } from "vitest";
 
 import { resetFirebaseAdminMock } from "./firebase-admin-mock";
-import { TEST_DATABASE_DIRECT_URL } from "./test-database";
+import { resolveTestStack } from "./test-database";
 
 beforeEach(async () => {
   resetFirebaseAdminMock();
-  const sql = postgres(TEST_DATABASE_DIRECT_URL, { max: 1 });
+  const sql = postgres(resolveTestStack().directUrl, { max: 1 });
   try {
     const tables = await sql<{ tablename: string }[]>`
       select tablename from pg_tables

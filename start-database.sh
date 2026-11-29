@@ -13,8 +13,9 @@ DB_CONTAINER_NAME="mindful-taichi-postgres"
 PROXY_CONTAINER_NAME="mindful-taichi-neon-proxy"
 
 # The app talks to Postgres through the Neon HTTP driver, so a local Neon HTTP
-# proxy (port 4444) must run in front of the database. Use db.localtest.me as
-# the host in POSTGRES_URL so the driver finds it.
+# proxy must run in front of the database, published on host port
+# NEON_LOCAL_PROXY_PORT from .env (default 4444). Use db.localtest.me as the host
+# in POSTGRES_URL so the driver finds it.
 start_proxy() {
   if [ "$(docker ps -q -f name=$PROXY_CONTAINER_NAME)" ]; then
     return
@@ -32,7 +33,7 @@ start_proxy() {
     --name $PROXY_CONTAINER_NAME \
     --add-host host.docker.internal:host-gateway \
     -e PG_CONNECTION_STRING="postgres://postgres:$PROXY_DB_PASSWORD@host.docker.internal:$PROXY_DB_PORT/mindful-taichi" \
-    -p 4444:4444 \
+    -p "${NEON_LOCAL_PROXY_PORT:-4444}:4444" \
     ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a && echo "Neon HTTP proxy container '$PROXY_CONTAINER_NAME' started"
 }
 
