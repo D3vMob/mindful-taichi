@@ -29,7 +29,8 @@ export const ProtectedRoute = ({
   }
 
   if (error || !user) {
-    router.push("/login");
+    const next = window.location.pathname + window.location.search;
+    router.push(`/login?${new URLSearchParams({ next })}`);
     return null;
   }
   // Check role
