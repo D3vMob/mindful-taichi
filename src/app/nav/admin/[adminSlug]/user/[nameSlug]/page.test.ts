@@ -38,7 +38,10 @@ vi.mock("~/server/usersQueries", () => ({
 /** Finds the `action` of the first <form> in a rendered element tree. */
 function findFormAction(node: ReactNode): (() => Promise<void>) | undefined {
   if (!isValidElement(node)) return undefined;
-  const props = node.props as { action?: () => Promise<void>; children?: ReactNode };
+  const props = node.props as {
+    action?: () => Promise<void>;
+    children?: ReactNode;
+  };
   if (node.type === "form") return props.action;
   const children = Array.isArray(props.children)
     ? (props.children as ReactNode[])
@@ -55,12 +58,14 @@ describe("user details page delete action", () => {
     seedIdToken("admin", { uid: "a1", role: "admin" });
     cookieJar.set(ID_TOKEN_COOKIE, "admin");
     const page = await UserDetailsPage({
-      params: Promise.resolve({ adminSlug: "42" }),
+      params: Promise.resolve({ adminSlug: "42", nameSlug: "7" }),
     });
     const action = findFormAction(page);
     cookieJar.clear();
 
-    await expect(action?.()).rejects.toThrow("REDIRECT:/login");
+    await expect(action?.()).rejects.toThrow(
+      "REDIRECT:/login?next=%2Fnav%2Fadmin%2F42%2Fuser%2F7",
+    );
     expect(deleteUser).not.toHaveBeenCalled();
   });
 });

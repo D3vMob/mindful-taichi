@@ -12,7 +12,7 @@ import { getAllUsers } from "~/server/usersQueries";
 import { getFirebaseUserPhoto } from "~/lib/firebase/firebaseAdmin";
 
 export default async function AdminPage() {
-  await requireAdmin();
+  await requireAdmin("/nav/admin");
   const userList = await getAllUsers();
   const channelList = await getAllPlaylists();
 

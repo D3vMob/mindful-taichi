@@ -6,8 +6,8 @@ export default async function AdminPage({
 }: {
   params: Promise<{ idSlug: string }>;
 }) {
-  await requireAdmin();
   const { idSlug } = await params;
+  await requireAdmin(`/nav/admin/createChannel/${encodeURIComponent(idSlug)}`);
   return (
     <div>
       <CreateChannel params={{ idSlug }} />

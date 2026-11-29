@@ -35,31 +35,37 @@ function withCookie(token: string) {
 }
 
 describe("requireAdmin", () => {
-  it("redirects to /login when the request has no session cookie", async () => {
+  it("redirects to /login with the requested path when the request has no session cookie", async () => {
     cookieJar.clear();
 
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/login");
+    await expect(requireAdmin("/nav/admin/42/user/7")).rejects.toThrow(
+      "REDIRECT:/login?next=%2Fnav%2Fadmin%2F42%2Fuser%2F7",
+    );
   });
 
-  it("redirects to /login when the token has been revoked", async () => {
+  it("redirects to /login with the requested path when the token has been revoked", async () => {
     seedIdToken("revoked", { uid: "u1", role: "admin" });
     revokeIdToken("revoked");
     withCookie("revoked");
 
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/login");
+    await expect(requireAdmin("/nav/admin/42/user/7")).rejects.toThrow(
+      "REDIRECT:/login?next=%2Fnav%2Fadmin%2F42%2Fuser%2F7",
+    );
   });
 
   it("redirects to /unauthorized when the token belongs to a Participant", async () => {
     seedIdToken("participant", { uid: "u2" });
     withCookie("participant");
 
-    await expect(requireAdmin()).rejects.toThrow("REDIRECT:/unauthorized");
+    await expect(requireAdmin("/nav/admin")).rejects.toThrow(
+      "REDIRECT:/unauthorized",
+    );
   });
 
   it("returns the uid when the token belongs to an Admin", async () => {
     seedIdToken("admin", { uid: "u3", role: "admin" });
     withCookie("admin");
 
-    await expect(requireAdmin()).resolves.toEqual({ uid: "u3" });
+    await expect(requireAdmin("/nav/admin")).resolves.toEqual({ uid: "u3" });
   });
 });

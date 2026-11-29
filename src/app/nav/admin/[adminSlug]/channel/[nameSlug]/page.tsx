@@ -19,15 +19,16 @@ import { deleteChannel, getChannelById } from "~/server/channelsQueries";
 export default async function AdminPage({
   params,
 }: {
-  params: Promise<{ adminSlug: string }>;
+  params: Promise<{ adminSlug: string; nameSlug: string }>;
 }) {
-  await requireAdmin();
-  const { adminSlug } = await params;
+  const { adminSlug, nameSlug } = await params;
+  const pagePath = `/nav/admin/${encodeURIComponent(adminSlug)}/channel/${encodeURIComponent(nameSlug)}`;
+  await requireAdmin(pagePath);
   const channelDetails = await getChannelById(Number(adminSlug));
 
   const handleDelete = async () => {
     "use server";
-    await requireAdmin();
+    await requireAdmin(pagePath);
     if (Number(adminSlug) !== 0) {
       await deleteChannel(Number(adminSlug))
         .then(() => redirect("/nav/admin/"))

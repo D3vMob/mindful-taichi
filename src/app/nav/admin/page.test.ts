@@ -32,7 +32,9 @@ vi.mock("~/server/channelsQueries", () => ({
 
 describe("admin list page", () => {
   it("redirects an anonymous request to /login without reading any data", async () => {
-    await expect(AdminPage()).rejects.toThrow("REDIRECT:/login");
+    await expect(AdminPage()).rejects.toThrow(
+      "REDIRECT:/login?next=%2Fnav%2Fadmin",
+    );
 
     expect(getAllUsers).not.toHaveBeenCalled();
     expect(getAllPlaylists).not.toHaveBeenCalled();

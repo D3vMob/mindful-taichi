@@ -20,14 +20,15 @@ import { toast } from "sonner";
 export default async function AdminPage({
   params,
 }: {
-  params: Promise<{ adminSlug: string }>;
+  params: Promise<{ adminSlug: string; nameSlug: string }>;
 }) {
-  await requireAdmin();
-  const { adminSlug } = await params;
+  const { adminSlug, nameSlug } = await params;
+  const pagePath = `/nav/admin/${encodeURIComponent(adminSlug)}/user/${encodeURIComponent(nameSlug)}`;
+  await requireAdmin(pagePath);
   const userDetails = await getUserById(adminSlug);
   const handleDelete = async () => {
     "use server";
-    await requireAdmin();
+    await requireAdmin(pagePath);
     if (Number(adminSlug) !== 0) {
       await deleteUser(adminSlug)
         .then(() => deleteFirebaseUser(adminSlug))

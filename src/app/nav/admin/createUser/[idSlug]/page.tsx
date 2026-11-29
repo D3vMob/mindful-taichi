@@ -7,8 +7,8 @@ export default async function AdminPage({
 }: {
   params: Promise<{ idSlug: string }>;
 }) {
-  await requireAdmin();
   const { idSlug } = await params;
+  await requireAdmin(`/nav/admin/createUser/${encodeURIComponent(idSlug)}`);
   const channelList = await getAllPlaylists();
   return (
     <>
