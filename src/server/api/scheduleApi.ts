@@ -70,6 +70,6 @@ export const updateScheduleAPI = async (
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to update post: ${errorReason(error)}` });
+      .json({ error: `Failed to update schedule: ${errorReason(error)}` });
   }
 };
