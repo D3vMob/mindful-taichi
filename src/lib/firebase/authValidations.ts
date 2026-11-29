@@ -44,7 +44,7 @@ export const createUserSchema = z.object({
     .string()
     .min(2, "Surname must be at least 2 characters")
     .optional(),
-  role: z.enum(["admin", "user", "guest"] as const).default("user"),
+  role: z.enum(["admin", "user"] as const).default("user"),
   section: z.string().optional(),
 });
 

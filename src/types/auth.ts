@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "user" | "guest";
+export type UserRole = "admin" | "user";
 
 export interface Permission {
   action: "create" | "read" | "update" | "delete";

@@ -7,10 +7,6 @@ import { eq } from "drizzle-orm";
 import { type Users, users } from "~/server/db/schema";
 import { admin } from "~/lib/firebase/firebaseAdmin";
 export const createUser = async (req: NextApiRequest, res: NextApiResponse) => {
-  res.setHeader("Access-Control-Allow-Origin", "*"); // Allow all origins
-  res.setHeader("Access-Control-Allow-Methods", "POST");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
   const { name, surname, email, section, uuid, role } = req.body as Users;
 
   if (!email || !uuid || !role) {
@@ -74,10 +70,6 @@ export const getUserById = async (
 };
 
 export const updateUser = async (req: NextApiRequest, res: NextApiResponse) => {
-  res.setHeader("Access-Control-Allow-Origin", "*"); // Allow all origins
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
   const { id } = req.query;
   const { fav, name, surname, email, section, role } = req.body as Users;
 
@@ -110,10 +102,6 @@ export const updateUser = async (req: NextApiRequest, res: NextApiResponse) => {
 };
 
 export const deleteUser = async (req: NextApiRequest, res: NextApiResponse) => {
-  res.setHeader("Access-Control-Allow-Origin", "*"); // Allow all origins
-  res.setHeader("Access-Control-Allow-Methods", "DELETE");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
   const { uuid } = req.body;
 
   if (!uuid) {

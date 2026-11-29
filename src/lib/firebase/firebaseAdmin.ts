@@ -3,6 +3,7 @@ import "server-only";
 import admin from "firebase-admin";
 import { type ServiceAccount } from "firebase-admin";
 import { env } from "~/env";
+import { type UserRole } from "~/types/auth";
 
 const serviceAccount: ServiceAccount = {
   projectId: env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -22,23 +23,13 @@ if (!admin.apps.length) {
 // Set custom user claims
 export async function setCustomUserClaims(
   uid: string,
-  claims: { role: string },
+  claims: { role: UserRole },
 ) {
-  const adminApp = admin.app();
-  try {
-    await adminApp.auth().setCustomUserClaims(uid, claims);
-  } catch (error) {
-    console.error("Error setting custom claims:", error);
-  }
+  await admin.app().auth().setCustomUserClaims(uid, claims);
 }
 
 export async function revokeRefreshTokens(uid: string) {
-  const adminApp = admin.app();
-  try {
-    await adminApp.auth().revokeRefreshTokens(uid);
-  } catch (error) {
-    console.log(`Error refreshing token:`, error);
-  }
+  await admin.app().auth().revokeRefreshTokens(uid);
 }
 
 const randomPassword = Math.random().toString(36).slice(-8);

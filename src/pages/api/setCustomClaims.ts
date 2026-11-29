@@ -3,20 +3,17 @@ import {
   revokeRefreshTokens,
   setCustomUserClaims,
 } from "~/lib/firebase/firebaseAdmin";
-import { type UserClaims } from "~/types/auth";
+import { withAuth } from "~/server/auth/guard";
 import { z } from "zod";
 
 const claimsSchema = z.object({
   uid: z.string(),
   claims: z.object({
-    role: z.string(),
+    role: z.enum(["admin", "user"]),
   }),
 });
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse,
-) {
+async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -25,7 +22,7 @@ export default async function handler(
     const { uid, claims } = claimsSchema.parse(req.body);
 
     // Set custom user claims
-    await setCustomUserClaims(uid, claims);
+    await setCustomUserClaims(uid, { role: claims.role });
 
     // Force a token refresh
     await revokeRefreshTokens(uid);
@@ -39,3 +36,5 @@ export default async function handler(
     return res.status(500).json({ error: "Failed to set custom claims" });
   }
 }
+
+export default withAuth(handler, { role: "admin" });
