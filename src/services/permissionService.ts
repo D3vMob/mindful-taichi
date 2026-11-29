@@ -21,10 +21,6 @@ const rolePermissions: Record<UserRole, Permission[]> = {
     { action: "read", resource: "videos" },
     { action: "update", resource: "settings" },
   ],
-  guest: [
-    { action: "read", resource: "channels" },
-    { action: "read", resource: "videos" },
-  ],
 };
 
 export class PermissionService {
