@@ -16,8 +16,6 @@ import type { UserRole } from "~/types/auth";
 
 type Caller = { uid: string; role: UserRole };
 
-const isAdminOrSelf = (req: NextApiRequest, caller: Caller) =>
-  caller.role === "admin" || caller.uid === req.query.id;
 const PARTICIPANT_EDITABLE = new Set(["fav", "name", "surname"]);
 
 const NO_ADMIN_LEFT = "This change would leave the site with no Admin";
@@ -69,11 +67,7 @@ export const getUsers = async (req: NextApiRequest, res: NextApiResponse) => {
 export const getUserById = async (
   req: NextApiRequest,
   res: NextApiResponse,
-  caller: Caller,
 ) => {
-  if (!isAdminOrSelf(req, caller)) {
-    return res.status(403).json({ error: "Forbidden" });
-  }
   const { id } = req.query;
 
   if (!id || typeof id !== "string") {
@@ -101,9 +95,6 @@ export const updateUser = async (
   res: NextApiResponse,
   caller: Caller,
 ) => {
-  if (!isAdminOrSelf(req, caller)) {
-    return res.status(403).json({ error: "Forbidden" });
-  }
   if (caller.role !== "admin") {
     const body = (req.body ?? {}) as Record<string, unknown>;
     if (Object.keys(body).some((key) => !PARTICIPANT_EDITABLE.has(key))) {
@@ -168,9 +159,6 @@ export const deleteUser = async (
   res: NextApiResponse,
   caller: Caller,
 ) => {
-  if (!isAdminOrSelf(req, caller)) {
-    return res.status(403).json({ error: "Forbidden" });
-  }
   const uuid = req.query.id;
 
   if (!uuid || typeof uuid !== "string") {

@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signOut } from "firebase/auth";
 import { auth } from "~/lib/firebase/firebase";
-import { authFetch } from "~/lib/authFetch";
+import { ApiError, authFetch } from "~/lib/authFetch";
 
 export const DeleteCurrentUser = () => {
   const router = useRouter();
@@ -38,7 +38,11 @@ export const DeleteCurrentUser = () => {
       router.push("/login");
     } catch (error) {
       console.error("Error deleting user:", error);
-      toast.error("アカウントの削除に失敗しました");
+      toast.error(
+        error instanceof ApiError
+          ? `アカウントの削除に失敗しました: ${error.message}`
+          : "アカウントの削除に失敗しました",
+      );
     }
   };
   return (

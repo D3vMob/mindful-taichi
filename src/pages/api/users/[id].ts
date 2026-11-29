@@ -8,8 +8,11 @@ function handler(
   res: NextApiResponse,
   caller: { uid: string; role: UserRole },
 ) {
+  if (caller.role !== "admin" && caller.uid !== req.query.id) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
   if (req.method === "GET") {
-    return getUserById(req, res, caller);
+    return getUserById(req, res);
   } else if (req.method === "PUT") {
     return updateUser(req, res, caller);
   } else if (req.method === "DELETE") {
