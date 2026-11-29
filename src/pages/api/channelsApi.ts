@@ -7,6 +7,9 @@ import {
   updateChannel as updateChannelQuery,
 } from "~/server/channelsQueries";
 
+const isChannelId = (id: unknown): id is string =>
+  typeof id === "string" && id !== "" && Number.isInteger(Number(id));
+
 export const createChannel = async (
   req: NextApiRequest,
   res: NextApiResponse,
@@ -47,7 +50,7 @@ export const updateChannel = async (
   const { name, shortName, description, active, playlistId } =
     req.body as InsertChannel;
 
-  if (!id || typeof id !== "string") {
+  if (!isChannelId(id)) {
     return res.status(400).json({ error: "Valid channel ID is required" });
   }
 
@@ -104,7 +107,7 @@ export const deleteChannel = async (
 ) => {
   const { id } = req.query;
 
-  if (!id || typeof id !== "string" || !Number.isInteger(Number(id))) {
+  if (!isChannelId(id)) {
     return res.status(400).json({ error: "Valid channel ID is required" });
   }
 

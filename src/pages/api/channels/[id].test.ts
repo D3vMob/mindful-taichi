@@ -110,10 +110,14 @@ describe("channels api route", () => {
     }).toEqual({ status: 200, shortName: "qi", section: "qigong/qi/taichi" });
   });
 
-  it("PUT answers 404 for a missing channel", async () => {
-    const reply = await call("PUT", "9999", { shortName: "qi" });
+  it("PUT answers 404 for a missing channel and 400 for a non-numeric id", async () => {
+    const missing = await call("PUT", "9999", { shortName: "qi" });
+    const invalid = await call("PUT", "abc", { shortName: "qi" });
 
-    expect(reply.status).toBe(404);
+    expect({ missing: missing.status, invalid: invalid.status }).toEqual({
+      missing: 404,
+      invalid: 400,
+    });
   });
 
   it("an unsupported method answers 405 listing GET, PUT and DELETE", async () => {
