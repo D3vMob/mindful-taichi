@@ -5,12 +5,29 @@ import { db } from "~/server/db";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
 import { type Users, users } from "~/server/db/schema";
+import type { UserRole } from "~/types/auth";
 import { admin } from "~/lib/firebase/firebaseAdmin";
-export const createUser = async (req: NextApiRequest, res: NextApiResponse) => {
-  const { name, surname, email, section, uuid, role } = req.body as Users;
+export const createUser = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  caller: { uid: string; role: UserRole },
+) => {
+  const {
+    name,
+    surname,
+    email,
+    section,
+    uuid,
+    role: bodyRole,
+  } = req.body as Users;
+  const role = caller.role === "admin" ? bodyRole : "user";
 
   if (!email || !uuid || !role) {
     return res.status(400).json({ error: "All fields are required" });
+  }
+
+  if (caller.role !== "admin" && uuid !== caller.uid) {
+    return res.status(403).json({ error: "Forbidden" });
   }
 
   try {

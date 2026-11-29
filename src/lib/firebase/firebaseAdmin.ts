@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomBytes } from "node:crypto";
 import admin from "firebase-admin";
 import { type ServiceAccount } from "firebase-admin";
 import { env } from "~/env";
@@ -32,29 +33,22 @@ export async function revokeRefreshTokens(uid: string) {
   await admin.app().auth().revokeRefreshTokens(uid);
 }
 
-const randomPassword = Math.random().toString(36).slice(-8);
-
 export async function createUserFirebase(email: string) {
   const adminApp = admin.app();
-  try {
-    const user = await adminApp.auth().createUser({
-      email,
-      password: randomPassword,
-      disabled: false,
-      emailVerified: false,
-    });
-    const resetPasswordLink = await adminApp
-      .auth()
-      .generatePasswordResetLink(email);
-    const verifyEmailLink = await adminApp
-      .auth()
-      .generateEmailVerificationLink(email);
+  const user = await adminApp.auth().createUser({
+    email,
+    password: randomBytes(24).toString("base64url"),
+    disabled: false,
+    emailVerified: false,
+  });
+  const resetPasswordLink = await adminApp
+    .auth()
+    .generatePasswordResetLink(email);
+  const verifyEmailLink = await adminApp
+    .auth()
+    .generateEmailVerificationLink(email);
 
-    return { reset: resetPasswordLink, verify: verifyEmailLink, user: user };
-  } catch (error) {
-    console.error("Error creating user:", error);
-    return null;
-  }
+  return { reset: resetPasswordLink, verify: verifyEmailLink, user: user };
 }
 
 export async function deleteFirebaseUser(uid: string) {

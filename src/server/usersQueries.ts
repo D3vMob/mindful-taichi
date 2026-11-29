@@ -1,7 +1,7 @@
 import "server-only";
 
 import { db } from "./db";
-import { type InsertUser, users, type Users } from "./db/schema";
+import { users, type Users } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { unstable_noStore as noStore } from "next/cache";
 
@@ -29,7 +29,7 @@ export async function getUserById(uuid: string) {
   return user;
 }
 
-export async function createUser(user: InsertUser) {
+export async function createUser(user: typeof users.$inferInsert) {
   const newUser = await db.insert(users).values(user);
   return newUser;
 }
