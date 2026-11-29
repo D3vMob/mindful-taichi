@@ -2,7 +2,8 @@
 
 ## Agent commands
 
-Run from the repo root. Tests need Docker: Vitest starts a disposable Postgres
+Runs on Node 26.x (`engines.node` in package.json, `.nvmrc`). Run from the
+repo root. Tests need Docker: Vitest starts a disposable Postgres
 plus Neon HTTP proxy test stack with docker compose.
 
 - test-one: `pnpm vitest run {file}`
