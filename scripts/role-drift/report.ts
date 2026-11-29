@@ -103,16 +103,33 @@ export async function collectRoleDrift({
 
 const NONE = "  None";
 
+const SHORT_ESCAPES: Record<string, string> = {
+  "\n": "\\n",
+  "\r": "\\r",
+  "\t": "\\t",
+};
+
+// Renders C0, DEL and C1 control characters visibly so a field cannot forge
+// report lines or inject terminal escape sequences.
+function escapeControls(value: string): string {
+  return value.replace(
+    /[\u0000-\u001f\u007f-\u009f]/g,
+    (c) =>
+      SHORT_ESCAPES[c] ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
 export function formatRoleDriftReport(report: RoleDriftReport): string {
+  const e = (value: string | null) => escapeControls(value ?? "(none)");
   const mismatchLines = report.roleMismatches.map(
     (m) =>
-      `  ${m.uid}  ${m.email ?? "(none)"}  mirror: ${m.mirror ?? "(none)"}, claim: ${m.claimRole}`,
+      `  ${escapeControls(m.uid)}  ${e(m.email)}  mirror: ${e(m.mirror)}, claim: ${escapeControls(m.claimRole)}`,
   );
   const authLines = report.authWithoutRecord.map(
-    (a) => `  ${a.uid}  ${a.email ?? "(none)"}`,
+    (a) => `  ${escapeControls(a.uid)}  ${e(a.email)}`,
   );
   const recordLines = report.recordsWithoutAuth.map(
-    (r) => `  ${r.uuid ?? "(none)"}  ${r.email ?? "(none)"}`,
+    (r) => `  ${e(r.uuid)}  ${e(r.email)}`,
   );
   return [
     `Role mirror differs from Role claim (${mismatchLines.length})`,

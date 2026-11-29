@@ -1,4 +1,5 @@
 import { getAuth } from "firebase-admin/auth";
+import { sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { seedFirebaseUser } from "../../test/firebase-admin-mock";
@@ -103,18 +104,31 @@ describe("role drift report", () => {
     ]);
   });
 
-  it("compares every User record that points at the same Auth account", async () => {
+  it("compares every User record that points at the same Auth account, even before the unique indexes exist", async () => {
     seedFirebaseUser({
       uid: "uid-duplicated",
       email: "dup@example.com",
       customClaims: { role: "admin" },
     });
-    await db.insert(users).values([
-      { uuid: "uid-duplicated", email: "dup@example.com", role: "user" },
-      { uuid: "uid-duplicated", email: "dup@example.com", role: "admin" },
-    ]);
+    // Production can hold duplicates until the unique indexes are deployed.
+    await db.execute(sql`DROP INDEX "users_uuid_unique", "users_email_unique"`);
+    let report;
+    try {
+      await db.insert(users).values([
+        { uuid: "uid-duplicated", email: "dup@example.com", role: "user" },
+        { uuid: "uid-duplicated", email: "dup@example.com", role: "admin" },
+      ]);
 
-    const report = await collectRoleDrift({ db, auth: getAuth() });
+      report = await collectRoleDrift({ db, auth: getAuth() });
+    } finally {
+      await db.execute(sql`DELETE FROM "mindful-taichi_users"`);
+      await db.execute(
+        sql`CREATE UNIQUE INDEX "users_uuid_unique" ON "mindful-taichi_users" ("uuid")`,
+      );
+      await db.execute(
+        sql`CREATE UNIQUE INDEX "users_email_unique" ON "mindful-taichi_users" ("email")`,
+      );
+    }
 
     expect(report.roleMismatches).toEqual([
       {
@@ -240,6 +254,35 @@ describe("role drift report", () => {
         "",
         "User records with no Auth account (0)",
         "  None",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("renders control characters in record fields visibly so they cannot forge lines or recolor the terminal", () => {
+    const text = formatRoleDriftReport({
+      roleMismatches: [
+        {
+          uid: "uid-1\nforged line",
+          email: "a\x1b[31m@example.com",
+          mirror: "ad\rmin\x85",
+          claimRole: "user",
+        },
+      ],
+      authWithoutRecord: [{ uid: "uid-2", email: "山田太郎@example.com" }],
+      recordsWithoutAuth: [{ uuid: "uuid-\x07", email: "tab\there" }],
+    });
+
+    expect(text).toBe(
+      [
+        "Role mirror differs from Role claim (1)",
+        "  uid-1\\nforged line  a\\u001b[31m@example.com  mirror: ad\\rmin\\u0085, claim: user",
+        "",
+        "Auth accounts with no User record (1)",
+        "  uid-2  山田太郎@example.com",
+        "",
+        "User records with no Auth account (1)",
+        "  uuid-\\u0007  tab\\there",
         "",
       ].join("\n"),
     );
