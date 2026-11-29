@@ -4,14 +4,15 @@ import { db } from "~/server/db";
 export default async function EditorPage({
   params,
 }: {
-  params: { postSlug: string };
+  params: Promise<{ postSlug: string }>;
 }) {
+  const { postSlug } = await params;
   const postText = await db.query.posts.findMany({
-    where: (posts, { eq }) => eq(posts.id, parseInt(params.postSlug)),
+    where: (posts, { eq }) => eq(posts.id, parseInt(postSlug)),
   });
   return (
     <ProtectedRoute requiredRole="admin">
-      <Post post={postText[0]?.content} postId={parseInt(params.postSlug)} />
+      <Post post={postText[0]?.content} postId={parseInt(postSlug)} />
     </ProtectedRoute>
   );
 }

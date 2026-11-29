@@ -19,14 +19,15 @@ import { toast } from "sonner";
 export default async function AdminPage({
   params,
 }: {
-  params: { adminSlug: string };
+  params: Promise<{ adminSlug: string }>;
 }) {
-  const userDetails = await getUserById(params.adminSlug);
+  const { adminSlug } = await params;
+  const userDetails = await getUserById(adminSlug);
   const handleDelete = async () => {
     "use server";
-    if (Number(params.adminSlug) !== 0) {
-      await deleteUser(params.adminSlug)
-        .then(() => deleteFirebaseUser(params.adminSlug))
+    if (Number(adminSlug) !== 0) {
+      await deleteUser(adminSlug)
+        .then(() => deleteFirebaseUser(adminSlug))
         .then(() => redirect("/nav/admin/"))
         .then(() =>
           toast("ユーザーは削除されました", {

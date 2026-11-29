@@ -4,16 +4,17 @@ import { db } from "~/server/db";
 export default async function ScheduleEditorPage({
   params,
 }: {
-  params: { scheduleSlug: string };
+  params: Promise<{ scheduleSlug: string }>;
 }) {
+  const { scheduleSlug } = await params;
   const schedule = await db.query.schedule.findMany({
-    where: (schedule, { eq }) => eq(schedule.id, parseInt(params.scheduleSlug)),
+    where: (schedule, { eq }) => eq(schedule.id, parseInt(scheduleSlug)),
   });
   return (
     <ProtectedRoute requiredRole="admin">
       <ScheduleEditor
         schedule={schedule[0]?.content}
-        scheduleId={parseInt(params.scheduleSlug)}
+        scheduleId={parseInt(scheduleSlug)}
       />
     </ProtectedRoute>
   );
