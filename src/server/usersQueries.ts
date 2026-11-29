@@ -34,7 +34,7 @@ export async function createUser(user: InsertUser) {
 export async function updateUser(user: Users, userId: string) {
   const updatedUser = await db
     .update(users)
-    .set(user)
+    .set({ ...user, updatedAt: new Date() })
     .where(eq(users.uuid, userId))
     .returning();
   return updatedUser;
