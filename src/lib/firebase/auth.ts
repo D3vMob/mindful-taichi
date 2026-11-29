@@ -23,7 +23,6 @@ export const updateUserName = async (user: User, name: string) => {
   }
 };
 
-// client-side function to request setting custom claims
 export type Result = {
   user: { uid: string; reset: string; verify: string };
 };
@@ -35,19 +34,6 @@ export type CreateUserInput = {
   section?: string;
   role: UserRole;
 };
-
-export async function handleCustomClaim(
-  uid: string,
-  claims: { role: UserRole },
-): Promise<void> {
-  await authFetch("/api/setCustomClaims", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ uid, claims }),
-  });
-}
 
 export async function handleCreateUserFirebase(
   input: CreateUserInput,
