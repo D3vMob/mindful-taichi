@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { auth } from "~/lib/firebase/firebase";
 import { onAuthStateChanged } from "firebase/auth";
-import { AuthStatus, AuthUser, UserRole } from "~/types/auth";
+import { AuthStatus, AuthUser } from "~/types/auth";
+import { resolveRole } from "~/lib/roles";
 
 const AuthContext = createContext<AuthStatus>({
   user: null,
@@ -32,7 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               email: firebaseUser.email,
               displayName: firebaseUser.displayName,
               photoURL: firebaseUser.photoURL,
-              role: (tokenResult.claims.role as UserRole) ?? "guest",
+              role: resolveRole(tokenResult.claims),
               permissions: (tokenResult.claims.permissions as string[]) ?? [],
             };
 
