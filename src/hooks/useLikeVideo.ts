@@ -1,4 +1,5 @@
 import { useAuth } from "./useAuth";
+import { authFetch } from "~/lib/authFetch";
 
 // TODO: validate if it is still necessary
 export const useLikeVideo = () => {
@@ -13,7 +14,7 @@ export const useLikeVideo = () => {
       updatedFavorites = [...videoIdList, videoId];
     }
 
-    await fetch(`/api/users/${user?.uid}`, {
+    await authFetch(`/api/users/${user?.uid}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

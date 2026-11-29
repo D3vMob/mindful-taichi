@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import YouTube, { type YouTubeProps } from "react-youtube";
 
 import { env } from "~/env";
+import { authFetch } from "~/lib/authFetch";
 import {
   fetchListOfVideoById,
   type YouTubePlaylistItem,
@@ -34,8 +35,7 @@ export const YoutubeVideoId = () => {
     const fetchUserFavorites = async () => {
       if (!user?.uid) return;
       try {
-        const response = await fetch(`/api/users/${user.uid}`);
-        if (!response.ok) throw new Error("Failed to fetch favorites");
+        const response = await authFetch(`/api/users/${user.uid}`);
         const data = await response.json();
         setFavorites(data.user.fav ?? []);
       } catch (error) {
