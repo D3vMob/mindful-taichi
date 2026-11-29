@@ -121,7 +121,7 @@ describe("POST /api/createUserFirebase", () => {
 
   it("still reports the cause and logs the orphaned Auth account when it cannot be deleted after the User record fails", async () => {
     seedIdToken("a6-token", { uid: "a6", role: "admin" });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     admin
       .auth()
       .deleteUser.mockRejectedValueOnce(new Error("delete backend down"));
@@ -151,7 +151,7 @@ describe("POST /api/createUserFirebase", () => {
 
   it("still reports the link failure and logs the orphaned Auth account when it cannot be deleted", async () => {
     seedIdToken("a7-token", { uid: "a7", role: "admin" });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
     admin
       .auth()
       .generatePasswordResetLink.mockRejectedValueOnce(
