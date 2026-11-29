@@ -2,6 +2,10 @@ import { eq } from "drizzle-orm";
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { db } from "~/server/db";
 import { channels, type InsertChannel } from "~/server/db/schema";
+import {
+  deleteChannel as deleteChannelQuery,
+  updateChannel as updateChannelQuery,
+} from "~/server/channelsQueries";
 
 export const createChannel = async (
   req: NextApiRequest,
@@ -48,20 +52,19 @@ export const updateChannel = async (
   }
 
   try {
-    const channel = await db.query.channels.findFirst({
-      where: eq(channels.id, Number(id)),
+    const updated = await updateChannelQuery(Number(id), {
+      name,
+      shortName,
+      description,
+      active,
+      playlistId,
     });
 
-    if (!channel) {
+    if (!updated) {
       return res.status(404).json({ error: "Channel not found" });
     }
 
-    const result = await db
-      .update(channels)
-      .set({ name, shortName, description, active, playlistId })
-      .where(eq(channels.id, Number(id)))
-      .returning();
-
+    const result = [updated];
     res.status(200).json({ message: "Channel updated successfully", result });
   } catch (error) {
     console.error("Error updating channel:", error);
@@ -91,6 +94,30 @@ export const getChannelById = async (
     res.status(200).json({ channel });
   } catch (error) {
     console.error("Error fetching channel by ID:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+};
+
+export const deleteChannel = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+) => {
+  const { id } = req.query;
+
+  if (!id || typeof id !== "string" || !Number.isInteger(Number(id))) {
+    return res.status(400).json({ error: "Valid channel ID is required" });
+  }
+
+  try {
+    const channel = await deleteChannelQuery(Number(id));
+
+    if (!channel) {
+      return res.status(404).json({ error: "Channel not found" });
+    }
+
+    res.status(200).json({ channel });
+  } catch (error) {
+    console.error("Error deleting channel:", error);
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
