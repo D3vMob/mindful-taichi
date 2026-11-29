@@ -33,7 +33,7 @@ start_proxy() {
     --name $PROXY_CONTAINER_NAME \
     --add-host host.docker.internal:host-gateway \
     -e PG_CONNECTION_STRING="postgres://postgres:$PROXY_DB_PASSWORD@host.docker.internal:$PROXY_DB_PORT/mindful-taichi" \
-    -p "${NEON_LOCAL_PROXY_PORT:-4444}:4444" \
+    -p "127.0.0.1:${NEON_LOCAL_PROXY_PORT:-4444}:4444" \
     ghcr.io/timowilhelm/local-neon-http-proxy@sha256:cd2ae14edf2feafbc3330492de5c80506f77274c3bd013154cdef697bdeb768a && echo "Neon HTTP proxy container '$PROXY_CONTAINER_NAME' started"
 }
 
@@ -79,5 +79,5 @@ docker run -d \
   -e POSTGRES_USER="postgres" \
   -e POSTGRES_PASSWORD="$DB_PASSWORD" \
   -e POSTGRES_DB=mindful-taichi \
-  -p "$DB_PORT":5432 \
+  -p "127.0.0.1:$DB_PORT":5432 \
   docker.io/postgres && echo "Database container '$DB_CONTAINER_NAME' was successfully created" && start_proxy
