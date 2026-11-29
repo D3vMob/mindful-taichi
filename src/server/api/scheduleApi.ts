@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { db } from "~/server/db";
+import { errorReason } from "~/server/db/error-reason";
 import { type InsertSchedule, schedule } from "~/server/db/schema";
 export const getScheduleByIdAPI = async (
   req: NextApiRequest,
@@ -25,7 +26,7 @@ export const getScheduleByIdAPI = async (
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to fetch schedule: ${(error as Error).message}` });
+      .json({ error: `Failed to fetch schedule: ${errorReason(error)}` });
   }
 };
 export const createScheduleAPI = async (
@@ -44,7 +45,7 @@ export const createScheduleAPI = async (
     res.status(200).json({ message: "Schedule created successfully", result });
   } catch (error) {
     res.status(500).json({
-      error: `Failed to create schedule: ${(error as Error).message}`,
+      error: `Failed to create schedule: ${errorReason(error)}`,
     });
   }
 };
@@ -69,6 +70,6 @@ export const updateScheduleAPI = async (
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to update post: ${(error as Error).message}` });
+      .json({ error: `Failed to update schedule: ${errorReason(error)}` });
   }
 };

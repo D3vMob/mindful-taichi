@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "~/server/db";
+import { errorReason } from "~/server/db/error-reason";
 
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { eq } from "drizzle-orm";
@@ -76,7 +77,7 @@ export const createUser = async (
   } catch (error) {
     res
       .status(500)
-      .json({ error: `Failed to create user: ${(error as Error).message}` });
+      .json({ error: `Failed to create user: ${errorReason(error)}` });
   }
 };
 
@@ -215,7 +216,7 @@ export const deleteUser = async (
   } catch (error) {
     console.error("Error deleting user:", error);
     return res.status(500).json({
-      error: `Failed to delete user: ${(error as Error).message}`,
+      error: `Failed to delete user: ${errorReason(error)}`,
     });
   }
 };
