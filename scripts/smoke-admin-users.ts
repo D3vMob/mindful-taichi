@@ -3,9 +3,13 @@
 // Vitest cannot see production caching, so this runs the production server.
 import { execSync, spawn, type ChildProcess } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import postgres from "postgres";
 
+import { ID_TOKEN_COOKIE } from "../src/lib/idTokenCookie.ts";
 import { resetSchema } from "../test/reset-schema.ts";
 import { resolveTestStack } from "../test/test-database.ts";
 
@@ -37,10 +41,14 @@ function throwawayPrivateKey() {
   return privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 }
 
-function appEnv(): NodeJS.ProcessEnv {
+const FIREBASE_TOOLS_VERSION = "15.37.0";
+const AUTH_PROJECT = "smoke-project";
+
+function appEnv(authEmulatorHost: string): NodeJS.ProcessEnv {
   return {
     ...process.env,
     NODE_ENV: "production",
+    FIREBASE_AUTH_EMULATOR_HOST: authEmulatorHost,
     POSTGRES_URL: stack.appUrl,
     NEON_LOCAL_PROXY_PORT: String(stack.proxyPort),
     AWS_ACCESS_KEY_ID: "smoke",
@@ -86,9 +94,87 @@ async function waitForServer(baseUrl: string) {
   throw new Error(`Server did not respond at ${baseUrl}`);
 }
 
-async function getAdminPage(baseUrl: string) {
-  const res = await fetch(`${baseUrl}/nav/admin`);
-  return { status: res.status, html: await res.text() };
+async function getAdminPage(baseUrl: string, idToken: string) {
+  const res = await fetch(`${baseUrl}/nav/admin`, {
+    redirect: "manual",
+    headers: { cookie: `${ID_TOKEN_COOKIE}=${idToken}` },
+  });
+  return {
+    status: res.status,
+    location: res.headers.get("location"),
+    html: await res.text(),
+  };
+}
+
+async function startAuthEmulator(state: State): Promise<string> {
+  const port = await freePort();
+  const dir = mkdtempSync(join(tmpdir(), "smoke-auth-"));
+  state.tempDir = dir;
+  const config = join(dir, "firebase.json");
+  writeFileSync(
+    config,
+    JSON.stringify({ emulators: { auth: { host: "127.0.0.1", port } } }),
+  );
+  state.emulator = spawn(
+    "pnpm",
+    [
+      "dlx",
+      `firebase-tools@${FIREBASE_TOOLS_VERSION}`,
+      "emulators:start",
+      "--only",
+      "auth",
+      "--project",
+      AUTH_PROJECT,
+      "--config",
+      config,
+    ],
+    { stdio: "inherit", detached: true, cwd: dir },
+  );
+  const host = `127.0.0.1:${port}`;
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://${host}/`);
+      if ((res.headers.get("content-type") ?? "").includes("json")) return host;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`Auth emulator did not respond at ${host}`);
+}
+
+async function emulatorPost(url: string, body: unknown, headers = {}) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${url} -> ${res.status} ${await res.text()}`);
+  return (await res.json()) as { localId: string; idToken: string };
+}
+
+async function signInThrowawayAdmin(host: string): Promise<string> {
+  const base = `http://${host}/identitytoolkit.googleapis.com/v1`;
+  const credentials = {
+    email: "smoke-admin@example.com",
+    password: "smoke-password",
+    returnSecureToken: true,
+  };
+  const { localId } = await emulatorPost(
+    `${base}/accounts:signUp?key=any`,
+    credentials,
+  );
+  await emulatorPost(
+    `${base}/projects/${AUTH_PROJECT}/accounts:update`,
+    { localId, customAttributes: JSON.stringify({ role: "admin" }) },
+    { authorization: "Bearer owner" },
+  );
+  const { idToken } = await emulatorPost(
+    `${base}/accounts:signInWithPassword?key=any`,
+    credentials,
+  );
+  return idToken;
 }
 
 async function insertUser(email: string) {
@@ -101,11 +187,27 @@ async function insertUser(email: string) {
   }
 }
 
-async function run(state: { server?: ChildProcess }): Promise<boolean> {
+type State = {
+  server?: ChildProcess;
+  emulator?: ChildProcess;
+  tempDir?: string;
+};
+
+function describeFailure(page: Awaited<ReturnType<typeof getAdminPage>>) {
+  if (page.status >= 300 && page.status < 400) {
+    return `FAIL: /nav/admin redirected (HTTP ${page.status}) to ${page.location}`;
+  }
+  return `FAIL: /nav/admin returned HTTP ${page.status}`;
+}
+
+async function run(state: State): Promise<boolean> {
   compose("up -d --wait");
   await resetSchema(stack.directUrl);
 
-  const env = appEnv();
+  const authHost = await startAuthEmulator(state);
+  const idToken = await signInThrowawayAdmin(authHost);
+
+  const env = appEnv(authHost);
   execSync("pnpm exec next build", { stdio: "inherit", env });
 
   const port = await freePort();
@@ -116,16 +218,16 @@ async function run(state: { server?: ChildProcess }): Promise<boolean> {
   });
   await waitForServer(baseUrl);
 
-  const before = await getAdminPage(baseUrl); // warm any cache
+  const before = await getAdminPage(baseUrl, idToken); // warm any cache
   console.log(`Warm-up GET /nav/admin -> ${before.status}`);
 
   const email = `smoke-${Date.now()}@example.com`;
   await insertUser(email);
 
-  const after = await getAdminPage(baseUrl);
+  const after = await getAdminPage(baseUrl, idToken);
   console.log(`GET /nav/admin after insert -> ${after.status}`);
   if (after.status !== 200) {
-    console.log(`FAIL: /nav/admin returned HTTP ${after.status}`);
+    console.log(describeFailure(after));
     return false;
   }
   if (!after.html.includes(email)) {
@@ -138,8 +240,16 @@ async function run(state: { server?: ChildProcess }): Promise<boolean> {
   return true;
 }
 
-function cleanup(state: { server?: ChildProcess }) {
+function cleanup(state: State) {
   state.server?.kill("SIGTERM");
+  if (state.emulator?.pid) {
+    try {
+      process.kill(-state.emulator.pid, "SIGTERM");
+    } catch {
+      // already gone
+    }
+  }
+  if (state.tempDir) rmSync(state.tempDir, { recursive: true, force: true });
   try {
     compose("down -v");
   } catch (error) {
@@ -148,7 +258,7 @@ function cleanup(state: { server?: ChildProcess }) {
 }
 
 async function main() {
-  const state: { server?: ChildProcess } = {};
+  const state: State = {};
   process.on("SIGINT", () => {
     cleanup(state);
     process.exit(130);

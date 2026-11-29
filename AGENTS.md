@@ -11,7 +11,9 @@ plus Neon HTTP proxy test stack with docker compose.
 - smoke (admin users): `pnpm smoke:admin-users` — runs `next build` and
   `next start` against its own disposable stack (`mindful-taichi-smoke`,
   ports 54339/4455) and checks a newly inserted User is listed on
-  `/nav/admin`. Needs Docker, takes about a minute.
+  `/nav/admin`. It also starts the Firebase Auth emulator through
+  `pnpm dlx firebase-tools` (network access needed on the first run) and signs
+  in a throwaway Admin. Needs Docker, takes a few minutes.
 - role drift report: `pnpm report:role-drift` — read-only; lists Role mirror/claim
   mismatches and Auth account/User record orphans. Needs production
   `POSTGRES_URL` plus the Firebase admin env vars.
