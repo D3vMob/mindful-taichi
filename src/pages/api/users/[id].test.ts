@@ -325,6 +325,24 @@ describe("users/[id] api route", () => {
     });
   });
 
+  it("lets an Admin save edits to an orphan User record that has no Auth account", async () => {
+    await seedUser("a1");
+    await seedUser("orphan");
+    seedFirebaseUser({ uid: "a1", customClaims: { role: "admin" } });
+    seedIdToken("a1-token", { uid: "a1", role: "admin" });
+
+    const reply = await call("PUT", "orphan", "a1-token", {
+      role: "user",
+      name: "Renamed",
+    });
+
+    const record = await getUserById("orphan");
+    expect({ status: reply.status, name: record?.name }).toEqual({
+      status: 200,
+      name: "Renamed",
+    });
+  });
+
   it("answers 400 when an Admin sends an unknown Role and changes nothing", async () => {
     await seedUser("a1");
     await seedUser("p1");

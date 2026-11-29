@@ -27,6 +27,16 @@ const isOnlyAdmin = async (role: UserRole) =>
 const isAuthUserNotFound = (error: unknown) =>
   (error as { code?: string } | null)?.code === "auth/user-not-found";
 
+/** The User's Auth account, or undefined for an orphan User record that has none. */
+const findAuthAccount = (uid: string) =>
+  admin
+    .auth()
+    .getUser(uid)
+    .catch((error) => {
+      if (isAuthUserNotFound(error)) return undefined;
+      throw error;
+    });
+
 export const createUser = async (req: NextApiRequest, res: NextApiResponse) => {
   const { name, surname, email, section, uuid, role } = req.body as Users;
 
@@ -125,12 +135,13 @@ export const updateUser = async (
 
     let roleChanged = false;
     if (caller.role === "admin" && role) {
-      const currentRole = resolveRole(
-        (await admin.auth().getUser(id)).customClaims,
-      );
-      roleChanged = role !== currentRole;
-      if (roleChanged && (await isOnlyAdmin(currentRole))) {
-        return res.status(409).json({ error: NO_ADMIN_LEFT });
+      const target = await findAuthAccount(id);
+      if (target) {
+        const currentRole = resolveRole(target.customClaims);
+        roleChanged = role !== currentRole;
+        if (roleChanged && (await isOnlyAdmin(currentRole))) {
+          return res.status(409).json({ error: NO_ADMIN_LEFT });
+        }
       }
     }
 
@@ -167,13 +178,7 @@ export const deleteUser = async (
 
   try {
     if (caller.role === "admin") {
-      const target = await admin
-        .auth()
-        .getUser(uuid)
-        .catch((error) => {
-          if (isAuthUserNotFound(error)) return undefined;
-          throw error;
-        });
+      const target = await findAuthAccount(uuid);
       if (target && (await isOnlyAdmin(resolveRole(target.customClaims)))) {
         return res.status(409).json({ error: NO_ADMIN_LEFT });
       }
