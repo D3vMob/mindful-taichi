@@ -2,7 +2,8 @@
 // Firebase Auth accounts and their role claims. Never writes anything.
 import { neon, neonConfig } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
-import admin from "firebase-admin";
+import { cert, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
 
 import { localNeonFetchEndpoint } from "../src/server/db/neon-endpoint.ts";
 import * as schema from "../src/server/db/schema.ts";
@@ -41,8 +42,8 @@ async function main() {
   }
   const db = drizzle(neon(postgresUrl), { schema });
 
-  admin.initializeApp({
-    credential: admin.credential.cert({
+  initializeApp({
+    credential: cert({
       projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
       privateKey: process.env
         .FIREBASE_ADMIN_SDK_PRIVATE_KEY!.replace(/\\n/g, "\n")
@@ -53,7 +54,7 @@ async function main() {
 
   console.log("Role drift report (read-only: nothing is written)\n");
   console.log(
-    formatRoleDriftReport(await collectRoleDrift({ db, auth: admin.auth() })),
+    formatRoleDriftReport(await collectRoleDrift({ db, auth: getAuth() })),
   );
 }
 

@@ -1,4 +1,4 @@
-import admin from "firebase-admin";
+import { getAuth } from "firebase-admin/auth";
 import { describe, expect, it, vi } from "vitest";
 
 import { seedFirebaseUser } from "../../test/firebase-admin-mock";
@@ -7,7 +7,8 @@ import { users } from "~/server/db/schema";
 
 import { collectRoleDrift, formatRoleDriftReport } from "./report";
 
-vi.mock("firebase-admin", () => import("../../test/firebase-admin-mock"));
+vi.mock("firebase-admin/app", () => import("../../test/firebase-admin-mock"));
+vi.mock("firebase-admin/auth", () => import("../../test/firebase-admin-mock"));
 
 /* eslint-disable @typescript-eslint/unbound-method -- asserting on and re-mocking methods of the mocked firebase-admin auth object */
 describe("role drift report", () => {
@@ -27,7 +28,7 @@ describe("role drift report", () => {
       { uuid: "uid-matching", email: "matching@example.com", role: "admin" },
     ]);
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.roleMismatches).toEqual([
       {
@@ -47,7 +48,7 @@ describe("role drift report", () => {
       { uuid: "uid-no-claim-user", email: "u@example.com", role: "user" },
     ]);
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.roleMismatches).toEqual([
       {
@@ -66,7 +67,7 @@ describe("role drift report", () => {
       customClaims: { role: "admin" },
     });
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.authWithoutRecord).toEqual([
       { uid: "uid-orphan-auth", email: "orphan@example.com" },
@@ -75,17 +76,15 @@ describe("role drift report", () => {
   });
 
   it("lists User records with no Auth account", async () => {
-    await db
-      .insert(users)
-      .values([
-        {
-          uuid: "uid-orphan-record",
-          email: "record@example.com",
-          role: "user",
-        },
-      ]);
+    await db.insert(users).values([
+      {
+        uuid: "uid-orphan-record",
+        email: "record@example.com",
+        role: "user",
+      },
+    ]);
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.recordsWithoutAuth).toEqual([
       { uuid: "uid-orphan-record", email: "record@example.com" },
@@ -97,7 +96,7 @@ describe("role drift report", () => {
       .insert(users)
       .values([{ uuid: null, email: "no-uuid@example.com", role: "user" }]);
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.recordsWithoutAuth).toEqual([
       { uuid: null, email: "no-uuid@example.com" },
@@ -115,7 +114,7 @@ describe("role drift report", () => {
       { uuid: "uid-duplicated", email: "dup@example.com", role: "admin" },
     ]);
 
-    const report = await collectRoleDrift({ db, auth: admin.auth() });
+    const report = await collectRoleDrift({ db, auth: getAuth() });
 
     expect(report.roleMismatches).toEqual([
       {
@@ -134,7 +133,7 @@ describe("role drift report", () => {
       .values([
         { uuid: "uid-page-2-known", email: "known@example.com", role: "user" },
       ]);
-    const auth = admin.auth();
+    const auth = getAuth();
     vi.mocked(auth.listUsers).mockImplementation((async (
       _maxResults?: number,
       pageToken?: string,
@@ -172,7 +171,7 @@ describe("role drift report", () => {
       { uuid: "uid-drifted", email: "drifted@example.com", role: "user" },
       { uuid: "uid-orphan-record", email: "record@example.com", role: "user" },
     ]);
-    const auth = admin.auth();
+    const auth = getAuth();
     const before = await db.select().from(users);
 
     await collectRoleDrift({ db, auth });

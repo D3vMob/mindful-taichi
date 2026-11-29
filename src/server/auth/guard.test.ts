@@ -4,7 +4,14 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { seedIdToken } from "../../../test/firebase-admin-mock";
 import { withAuth } from "./guard";
 
-vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
+vi.mock(
+  "firebase-admin/app",
+  () => import("../../../test/firebase-admin-mock"),
+);
+vi.mock(
+  "firebase-admin/auth",
+  () => import("../../../test/firebase-admin-mock"),
+);
 
 async function call(
   wrapped: ReturnType<typeof withAuth>,

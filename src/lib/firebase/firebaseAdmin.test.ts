@@ -1,4 +1,4 @@
-import admin from "firebase-admin";
+import { getAuth } from "firebase-admin/auth";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,7 +7,14 @@ import {
   getFirebaseUserPhoto,
 } from "./firebaseAdmin";
 
-vi.mock("firebase-admin", () => import("../../../test/firebase-admin-mock"));
+vi.mock(
+  "firebase-admin/app",
+  () => import("../../../test/firebase-admin-mock"),
+);
+vi.mock(
+  "firebase-admin/auth",
+  () => import("../../../test/firebase-admin-mock"),
+);
 
 describe("firebase admin", () => {
   it("creates and deletes an Auth account without a Firebase project", async () => {
@@ -22,7 +29,7 @@ describe("firebase admin", () => {
 
     await deleteFirebaseUser(uid);
 
-    await expect(admin.auth().getUser(uid)).rejects.toMatchObject({
+    await expect(getAuth().getUser(uid)).rejects.toMatchObject({
       code: "auth/user-not-found",
     });
   });

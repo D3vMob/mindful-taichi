@@ -1,7 +1,8 @@
 import { type NextApiRequest, type NextApiResponse } from "next";
 import { describe, expect, it, vi } from "vitest";
 
-import admin, {
+import {
+  getAuth,
   seedFirebaseUser,
   seedIdToken,
 } from "../../firebase-admin-mock";
@@ -9,7 +10,8 @@ import { createUser, getUserById } from "~/server/usersQueries";
 
 import handler from "~/pages/api/users/[id]";
 
-vi.mock("firebase-admin", () => import("../../firebase-admin-mock"));
+vi.mock("firebase-admin/app", () => import("../../firebase-admin-mock"));
+vi.mock("firebase-admin/auth", () => import("../../firebase-admin-mock"));
 
 type Reply = {
   status: number;
@@ -156,12 +158,11 @@ describe("users/[id] api route", () => {
 
     const ownRecord = await getUserById("p1");
     const otherRecord = await getUserById("other");
-    const ownAuthGone = await admin
-      .auth()
+    const ownAuthGone = await getAuth()
       .getUser("p1")
       .then(() => false)
       .catch(() => true);
-    const otherAuth = await admin.auth().getUser("other");
+    const otherAuth = await getAuth().getUser("other");
     expect({
       status: reply.status,
       ownRecord,
@@ -192,7 +193,7 @@ describe("users/[id] api route", () => {
       });
 
       const after = await getUserById("other");
-      const authAccount = await admin.auth().getUser("other");
+      const authAccount = await getAuth().getUser("other");
       expect({
         status: reply.status,
         record: after,
@@ -210,7 +211,7 @@ describe("users/[id] api route", () => {
     const reply = await call("PUT", "p1", "a1-token", { role: "admin" });
 
     const record = await getUserById("p1");
-    const auth = await admin.auth().getUser("p1");
+    const auth = await getAuth().getUser("p1");
     expect({
       status: reply.status,
       role: record?.role,
@@ -233,7 +234,7 @@ describe("users/[id] api route", () => {
     const reply = await call("PUT", "a2", "a1-token", { role: "user" });
 
     const record = await getUserById("a2");
-    const auth = await admin.auth().getUser("a2");
+    const auth = await getAuth().getUser("a2");
     expect({
       status: reply.status,
       role: record?.role,
@@ -258,7 +259,7 @@ describe("users/[id] api route", () => {
     });
 
     const after = await getUserById("a1");
-    const auth = await admin.auth().getUser("a1");
+    const auth = await getAuth().getUser("a1");
     expect({
       status: reply.status,
       error: (reply.body as { error: string }).error,
@@ -281,7 +282,7 @@ describe("users/[id] api route", () => {
     const reply = await call("DELETE", "a1", "a1-token");
 
     const record = await getUserById("a1");
-    const auth = await admin.auth().getUser("a1");
+    const auth = await getAuth().getUser("a1");
     expect({
       status: reply.status,
       recordUuid: record?.uuid,
@@ -299,8 +300,7 @@ describe("users/[id] api route", () => {
     const reply = await call("DELETE", "a2", "a1-token");
 
     const record = await getUserById("a2");
-    const authGone = await admin
-      .auth()
+    const authGone = await getAuth()
       .getUser("a2")
       .then(() => false)
       .catch(() => true);
@@ -357,7 +357,7 @@ describe("users/[id] api route", () => {
     });
 
     const after = await getUserById("p1");
-    const auth = await admin.auth().getUser("p1");
+    const auth = await getAuth().getUser("p1");
     expect({
       status: reply.status,
       hasError: typeof (reply.body as { error?: unknown }).error,
@@ -386,7 +386,7 @@ describe("users/[id] api route", () => {
     });
 
     const record = await getUserById("p1");
-    const auth = await admin.auth().getUser("p1");
+    const auth = await getAuth().getUser("p1");
     expect({
       status: reply.status,
       name: record?.name,
