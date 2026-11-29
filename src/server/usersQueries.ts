@@ -3,8 +3,11 @@ import "server-only";
 import { db } from "./db";
 import { type InsertUser, users, type Users } from "./db/schema";
 import { eq } from "drizzle-orm";
+import { unstable_noStore as noStore } from "next/cache";
 
 export async function getAllUsers() {
+  // Next caches the driver's fetch calls, so a newly created User would never be listed.
+  noStore();
   const users = await db.query.users.findMany({
     orderBy: (users, { asc }) => [asc(users.createdAt)],
   });
