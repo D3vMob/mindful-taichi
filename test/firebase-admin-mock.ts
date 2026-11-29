@@ -143,7 +143,6 @@ export const initializeApp = vi.fn(() => {
   return app;
 });
 export const getApps = () => apps;
-export const getApp = () => app;
 export const cert = vi.fn((account: unknown) => account);
 export const getAuth = () => auth;
 
