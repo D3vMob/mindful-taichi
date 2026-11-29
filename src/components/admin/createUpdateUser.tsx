@@ -25,10 +25,8 @@ import { Loader2Icon, X } from "lucide-react";
 import { type InsertUser, type Channels, type Users } from "~/server/db/schema";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import {
-  handleCreateUserFirebase,
-  handleCustomClaim,
-} from "~/lib/firebase/auth";
+import { handleCreateUserFirebase } from "~/lib/firebase/auth";
+import { authFetch } from "~/lib/authFetch";
 import { sendMail } from "~/lib/sendMail";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -75,10 +73,7 @@ export const CreateUpdateUser = ({
 
     const fetchData = async () => {
       try {
-        const result = await fetch(`/api/users/${params.idSlug}`);
-        if (!result.ok) {
-          throw new Error("Failed to fetch user data");
-        }
+        const result = await authFetch(`/api/users/${params.idSlug}`);
         const userData = (await result.json()) as userData;
         const currentUserData = userData.user;
         form.reset({
@@ -125,28 +120,16 @@ export const CreateUpdateUser = ({
     setIsLoading(true);
     if (params.idSlug !== "0") {
       try {
-        await fetch(`/api/users/${params.idSlug}`, {
+        await authFetch(`/api/users/${params.idSlug}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify(data),
-        })
-          .then(async (response) => {
-            if (!response.ok) {
-              throw new Error("Failed to update user");
-            }
-            await handleCustomClaim(params.idSlug, {
-              role: data.role === "admin" ? "admin" : "user",
-            });
-          })
-          .then(async () => {
-            await refreshUsers();
-          })
-          .then(() => {
-            setIsLoading(false);
-            router.push("/nav/admin");
-          });
+        });
+        await refreshUsers();
+        setIsLoading(false);
+        router.push("/nav/admin");
       } catch (error) {
         console.error("Error updating user:", error);
         toast(error instanceof Error ? error.message : "Failed to update user");

@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { signOut } from "firebase/auth";
 import { auth } from "~/lib/firebase/firebase";
+import { authFetch } from "~/lib/authFetch";
 
 export const DeleteCurrentUser = () => {
   const router = useRouter();
@@ -25,17 +26,7 @@ export const DeleteCurrentUser = () => {
       if (!user) {
         throw new Error("User not found");
       }
-      const response = await fetch(`/api/users/${user.uid}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ uuid: user.uid }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to delete user");
-      }
+      await authFetch(`/api/users/${user.uid}`, { method: "DELETE" });
 
       // Sign out the user
       await signOut(auth);
