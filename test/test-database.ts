@@ -8,7 +8,9 @@ function readPort(env: StackEnv, name: string, fallback: number) {
   if (raw === undefined || raw === "") return fallback;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`${name} must be a port number between 1 and 65535, got "${raw}"`);
+    throw new Error(
+      `${name} must be a port number between 1 and 65535, got "${raw}"`,
+    );
   }
   return port;
 }

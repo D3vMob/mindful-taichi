@@ -23,7 +23,8 @@ export default defineConfig({
       SKIP_ENV_VALIDATION: "1",
       NEXT_PUBLIC_FIREBASE_PROJECT_ID: "test-project",
       FIREBASE_ADMIN_SDK_PRIVATE_KEY: "test-private-key",
-      FIREBASE_ADMIN_SDK_CLIENT_EMAIL: "test@test-project.iam.gserviceaccount.com",
+      FIREBASE_ADMIN_SDK_CLIENT_EMAIL:
+        "test@test-project.iam.gserviceaccount.com",
     },
   },
 });
