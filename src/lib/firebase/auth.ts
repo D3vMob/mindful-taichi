@@ -34,15 +34,14 @@ export type Result = {
 export async function handleCustomClaim(
   uid: string,
   claims: { role: UserRole },
-) {
-  const response = await authFetch("/api/setCustomClaims", {
+): Promise<void> {
+  await authFetch("/api/setCustomClaims", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ uid, claims }),
   });
-  return (await response.json()) as Result;
 }
 
 export async function handleCreateUserFirebase(email: string) {

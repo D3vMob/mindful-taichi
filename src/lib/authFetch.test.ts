@@ -38,8 +38,9 @@ describe("authFetch", () => {
   });
 
   it("rejects with an ApiError carrying the status and the server's error message on a non-ok response", async () => {
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }),
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 }),
     );
 
     await expect(authFetch("/api/thing")).rejects.toMatchObject({
@@ -47,7 +48,12 @@ describe("authFetch", () => {
       status: 403,
       message: "Forbidden",
     });
-    await expect(authFetch("/api/thing")).rejects.toBeInstanceOf(ApiError);
+    await expect(authFetch("/api/thing")).rejects.toSatisfy(
+      (error) =>
+        error instanceof ApiError &&
+        error.status === 403 &&
+        error.message === "Forbidden",
+    );
   });
 
   it("rejects with a 401 ApiError without calling fetch when nobody is signed in", async () => {
